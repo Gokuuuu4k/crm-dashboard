@@ -276,6 +276,7 @@ img, svg, table { max-width: 100%; }
 }
 .rd-wk-W18 { background: color-mix(in srgb, var(--teal) 18%, transparent); color: var(--teal); }
 .rd-wk-W19 { background: color-mix(in srgb, var(--blue) 18%, transparent); color: var(--blue); }
+.rd-wk-W20 { background: color-mix(in srgb, var(--violet) 18%, transparent); color: var(--violet); }
 .rd-wk-pending { background: color-mix(in srgb, var(--gold) 20%, transparent); color: var(--gold); }
 .rd-tbl th, .rd-tbl td { white-space: nowrap; }
 

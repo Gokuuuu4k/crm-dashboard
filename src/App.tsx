@@ -92,7 +92,7 @@ const C = {
 }
 const CHCOL = [C.blue, C.teal, C.violet, C.gold, C.coral]
 const PRCOL = [C.gold, C.teal, C.blue, C.violet, C.coral]
-const LVCOL = [C.teal, C.gold, C.coral, C.blue]
+const LVCOL = [C.teal, C.gold, C.coral, C.blue, C.violet, C.pink, C.amber, C.green]
 const mkCh = (a: [string, number][]) => a.map((x, i) => ({ n: x[0], v: x[1], c: CHCOL[i % CHCOL.length] }))
 const mkPr = (a: [string, number][]) => a.map((x, i) => ({ n: x[0], v: x[1], c: PRCOL[i % PRCOL.length] }))
 const mkLv = (a: [string, number][]) => a.map((x, i) => ({ n: x[0], v: x[1], c: LVCOL[i % LVCOL.length] }))
@@ -369,7 +369,21 @@ const DAILY_R: DayRow[] = [
   { d: '2026-11-14', lab: '11/14', ts: 65,  mb: 34,  pos: 18, loan: 0, nd: 0, a: 102, sat: [1,0,0,0,9], sent: 0, cb: 7, cbNeed: 7, uniq: 74 },
   { d: '2026-11-15', lab: '11/15', ts: 125, mb: 0,   pos: 0,  loan: 0, nd: 0, a: 113, sat: [1,0,0,1,10], sent: 0, cb: 2, cbNeed: 2, uniq: 80 },
 ]
-const DAILY_ALL: DayRow[] = DAILY_A.filter(r => r.d <= '2026-07-19').concat(DAILY_B).concat(DAILY_C).concat(DAILY_D).concat(DAILY_E).concat(DAILY_F).concat(DAILY_G).concat(DAILY_H).concat(DAILY_I).concat(DAILY_J).concat(DAILY_K).concat(DAILY_L).concat(DAILY_M).concat(DAILY_N).concat(DAILY_O).concat(DAILY_P).concat(DAILY_Q).concat(DAILY_R)
+// W20: 2026.11.16–11.22 — эх сурвалж: "Дуудлагын төв — 7 хоногийн тайлан.pdf".
+// ts/mb/pos = queue-ээр (PDF 3-р хуудас; нийт 1,342 = авсан + тасалсан + timeout). PDF-ийн гарчгийн 1,339 нь "Дуудлага ерөнхий"
+// тайлангийн тоо (79.0%) — өдрийн задаргаа байхгүй тул энд 1,342-оор (78.8%) орсон. loan = 0: Business loan (41, 38 авсан) тусдаа.
+// sat — 111 үнэлгээ, 4.65, 91% нь 4–5 → [8,1,1,2,99] (1–3 ба 4/5-ын хуваарь ТААМАГ, нийлбэр 516 = 4.65 × 111),
+//   өдрүүдэд авсан дуудлагаар хуваарилав. sent / cb / uniq өдрөөр байхгүй.
+const DAILY_S: DayRow[] = [
+  { d: '2026-11-16', lab: '11/16', ts: 114, mb: 66,  pos: 39,  loan: 0, nd: 0, a: 121, sat: [1,0,0,0,11], sent: 0 },
+  { d: '2026-11-17', lab: '11/17', ts: 106, mb: 63,  pos: 44,  loan: 0, nd: 0, a: 135, sat: [1,0,0,0,13], sent: 0 },
+  { d: '2026-11-18', lab: '11/18', ts: 94,  mb: 85,  pos: 64,  loan: 0, nd: 0, a: 192, sat: [1,0,0,0,18], sent: 0 },
+  { d: '2026-11-19', lab: '11/19', ts: 90,  mb: 60,  pos: 64,  loan: 0, nd: 0, a: 199, sat: [1,0,0,1,19], sent: 0 },
+  { d: '2026-11-20', lab: '11/20', ts: 90,  mb: 65,  pos: 66,  loan: 0, nd: 0, a: 203, sat: [2,1,1,1,19], sent: 0 },
+  { d: '2026-11-21', lab: '11/21', ts: 42,  mb: 39,  pos: 22,  loan: 0, nd: 0, a: 98,  sat: [1,0,0,0,9], sent: 0 },
+  { d: '2026-11-22', lab: '11/22', ts: 56,  mb: 44,  pos: 29,  loan: 0, nd: 0, a: 110, sat: [1,0,0,0,10], sent: 0 },
+]
+const DAILY_ALL: DayRow[] = DAILY_A.filter(r => r.d <= '2026-07-19').concat(DAILY_B).concat(DAILY_C).concat(DAILY_D).concat(DAILY_E).concat(DAILY_F).concat(DAILY_G).concat(DAILY_H).concat(DAILY_I).concat(DAILY_J).concat(DAILY_K).concat(DAILY_L).concat(DAILY_M).concat(DAILY_N).concat(DAILY_O).concat(DAILY_P).concat(DAILY_Q).concat(DAILY_R).concat(DAILY_S)
 
 // ── Hourly load data ──────────────────────────────────────────────────────────
 // Format: [hour, answered, missed, timeout]
@@ -487,8 +501,14 @@ const HOURLY_W19: HourRow[] = [
   ['12',216,81,0],['13',102,87,0],['14',94,68,0],['15',131,67,0],
   ['16',113,84,0],['17',74,24,0],['18',53,30,0],['19',21,9,0]
 ]
-// 11-р сар — W18 + W19 цаг тус бүрээр нийлбэр.
-const HOURLY_M11: HourRow[] = HOURLY_W18.map((h, i) => [h[0], h[1] + HOURLY_W19[i][1], h[2] + HOURLY_W19[i][2], h[3] + HOURLY_W19[i][3]])
+// W20 hourly — PDF 4-р хуудас (нийт ба аваагүй хувиас; аваагүй 284 = тасалсан 265 + timeout 19, цагаар задлаагүй тул timeout = 0).
+const HOURLY_W20: HourRow[] = [
+  ['08',19,2,0],['09',68,25,0],['10',86,59,0],['11',135,6,0],
+  ['12',117,33,0],['13',115,21,0],['14',114,44,0],['15',136,46,0],
+  ['16',104,28,0],['17',77,8,0],['18',48,10,0],['19',39,2,0]
+]
+// 11-р сар — W18 + W19 + W20 цаг тус бүрээр нийлбэр.
+const HOURLY_M11: HourRow[] = HOURLY_W18.map((h, i) => [h[0], h[1] + HOURLY_W19[i][1] + HOURLY_W20[i][1], h[2] + HOURLY_W19[i][2] + HOURLY_W20[i][2], h[3] + HOURLY_W19[i][3] + HOURLY_W20[i][3]])
 
 // ── Channel config for daily stacked chart ────────────────────────────────────
 const CH = [
@@ -565,6 +585,9 @@ type Agg = {
   mline?: MlineData         // Mline POS шугамын тусдаа үзүүлэлт
   issueStatus?: Record<string, [number, number, number]>  // топ асуудал → [шийдсэн, хүлээгдэж/шийдээгүй, шилжүүлсэн]
   levelsTitle?: string      // levels картын гарчиг (default "Асуудлын түвшин")
+  levelInfo?: Record<string, { sub?: string; top?: string }>  // түвшин тус бүрийн төлөв + топ асуудал (legend-ийн доор)
+  recvLabels?: { unres?: string; wait?: string; ok?: string }  // "Асуудалтай тикет" картын хайрцгийн гарчиг
+  recvNote?: string         // "Асуудалтай тикет" картын доорх тайлбар
   rd?: RdData               // "РД солиулсан" тайлан — байхгүй бол prodSubcats / issues-ийн "РД солих" тикетийн тоог харуулна
   agentIssues?: Record<string, string>  // ажилтан → топ 3 асуудлын төрөл
 }
@@ -575,7 +598,10 @@ type Agg = {
 type MlineData = {
   direct: number; directAns: number; waitSec: number
   transferred: number; transAns: number; ok: number
-  rows: { ext: string; n: string; direct: number; trans: number; transAns: number; ok: number; daily?: ([number, number] | null)[] }[]
+  // daily: [шууд авсан, шилжиж ирсэн] эсвэл зөвхөн нийт тоо (шууд + шилж., задаргаагүй тайланд)
+  rows: { ext: string; n: string; direct: number; trans: number; transAns: number; ok: number; daily?: ([number, number] | number | null)[] }[]
+  okLabel?: string   // "Амжилттай" KPI-ийн тайлбар (тодорхойлолт өөр тайланд)
+  note?: string      // ажилтны хүснэгтийн доорх тайлбар
   days?: { d: string; dir: number; dirAns: number; trans: number; transAns: number; ok?: number; noDur?: boolean }[]
 }
 // "РД солиулсан" тайлан: success = амжилттай (шийдсэн огноотой), paid = төлбөр төлсөн, pending = харилцагчийг хүлээж байгаа.
@@ -592,13 +618,14 @@ const RD_NOV = {
   weeks: [
     { label: '11.02 – 11.08', success: 3, paid: 3 },
     { label: '11.09 – 11.15', success: 5, paid: 4 },
+    { label: '11.16 – 11.22', success: 1, paid: 1 },
   ],
   agents: [
-    { n: 'Zolbayr', success: 5, paid: 4 },
+    { n: 'Zolbayr', success: 6, paid: 5 },
     { n: 'Soyolzul.Ts', success: 2, paid: 2 },
     { n: 'Saranchimeg', success: 1, paid: 1 },
   ],
-  agentsLabel: '11.02 – 11.15 · 2 долоо хоног',
+  agentsLabel: '11.02 – 11.22 · 3 долоо хоног',
 }
 const RA: Agg = {
   uniq: 845, callTransferred: 20 as number | null, resolved: 1328, unresolved: 20, tkTransferred: 52,
@@ -938,6 +965,27 @@ const R_RECV = [
   { n: 'Ariunbayar.Ts',     team: '', unres: 0, wait: 1, ok: 0 },
   { n: 'Khaliunaa',         team: '', unres: 0, wait: 1, ok: 0 },
   { n: 'Bymbatogtokh.T',    team: '', unres: 0, wait: 1, ok: 0 },
+]
+// W20 асуудалтай тикет — тикет БҮРТГЭСЭН ажилтнаар (PDF 5–6: бүртгэсэн тикет × (1 − шийдвэрлэлт%) = шийдэгдээгүй + хүлээж буй + шилжүүлсэн).
+//   unres = шийдэгдээгүй 7 + харилцагчийг хүлээж буй 20 = 27 (хүнээр хоёуланг нь салгах боломжгүй).
+//   wait  = өөрөө шилжүүлсэн 29 ("Шилжүүлсэн" багана). Нийлбэр PDF-тэй яг таарна (27 / 29 / 56).
+//   Хүлээн авагчаар (PDF 14): Bayarsaikhan.E 8, Uugankhuu.P 4, Yumjirdulam 4, Delgerekh.G 3, бусад 1–2 — recvNote-д.
+const S_RECV = [
+  { n: 'Tugssaikhan.G',     team: '', unres: 12, wait: 3, ok: 0 },
+  { n: 'Bayarsaikhan.E',    team: '', unres: 1, wait: 6, ok: 0 },
+  { n: 'Otgonbayar.L',      team: '', unres: 5, wait: 0, ok: 0 },
+  { n: 'Amanbol',           team: '', unres: 2, wait: 2, ok: 0 },
+  { n: 'Bayarmaa.T',        team: '', unres: 1, wait: 3, ok: 0 },
+  { n: 'Ariuntuul.G',       team: '', unres: 0, wait: 4, ok: 0 },
+  { n: 'Bayarmaa.N',        team: '', unres: 0, wait: 3, ok: 0 },
+  { n: 'Munkhbolor',        team: '', unres: 0, wait: 3, ok: 0 },
+  { n: 'Zolbayar.G',        team: '', unres: 2, wait: 0, ok: 0 },
+  { n: 'Ganchimeg.A',       team: '', unres: 1, wait: 1, ok: 0 },
+  { n: 'Zolbayr',           team: '', unres: 1, wait: 1, ok: 0 },
+  { n: 'Khaliunaa',         team: '', unres: 0, wait: 2, ok: 0 },
+  { n: 'Sumiya.D',          team: '', unres: 1, wait: 0, ok: 0 },
+  { n: 'Bymbatogtokh.T',    team: '', unres: 1, wait: 0, ok: 0 },
+  { n: 'Khadaan',           team: '', unres: 0, wait: 1, ok: 0 },
 ]
 // W9 асуудалтай тикет ажилтнаар (pivot): unres=Шийдэгдээгүй 24 · wait=Шилжүүлсэн хэвээр 25 · ok=Шилжүүлсэн-Шийдсэн 31 · нийт 80
 const H_RECV = [
@@ -2061,6 +2109,134 @@ const RS: Agg = {
   },
 }
 
+
+// W20: 2026.11.16–11.22 — 1,342 дуудлага (queue) · авсан 1,058 · 1,222 тикет · CSAT 4.65/5 (111 үнэлгээ).
+// Эх сурвалж: "Дуудлагын төв — 7 хоногийн тайлан.pdf". uniq = 707. Хүлээлт: авсан 26 сек, тасалсан 100 сек; яриа 4.9 мин.
+// Тикет: Шийдэгдсэн 1,166 + Шийдэгдээгүй 7 + Харилцагчийг хүлээж буй 20 + Шилжүүлсэн 29 = 1,222.
+// Хүсэлтийн төрөл (засварын төрөл 2, PDF 8): Мэдээлэл 586 · Сургалт 242 · Засвар 197 · Алдаа 96 · Ангилаагүй 42 ·
+//   Төлбөрт үйлчилгээ 21 · Санал хүсэлт 15 · Гомдол 10 (бусад 12).
+const RT: Agg = {
+  uniq: 707, callTransferred: null as number | null, resolved: 1166, unresolved: 27, tkTransferred: 29, unresWaiting: 20,
+  // PDF 9 — ач холбогдлын түвшин (1,222). levelInfo = төлөв (PDF 9) + түвшин тус бүрийн топ асуудал (PDF 10).
+  levels: mkLv([['Level 1',819],['Level 2',375],['Level 3',24],['P1 / P2',4]]),
+  levelInfo: {
+    'Level 1': { sub: 'шийдвэрлэлт 96.9% · ✓794 · ⏳13 · ↗12' },
+    'Level 2': { sub: 'шийдвэрлэлт 94.1% · ✓353 · ✗4 · ⏳5 · ↗13' },
+    'Level 3': { sub: 'шийдвэрлэлт 62.5% · ✓15 · ✗3 · ⏳2 · ↗4' },
+    'P1 / P2': { sub: 'Critical / High · бүгд Гэрэгэ · шийдвэрлэлт 100%' },
+  },
+  channels: mkCh([['Утсаар',1200],['Сошиал',18],['Дуудлагаар',4]]),
+  products: mkPr([['MPLUS',692],['PROPOS',410],['MPOS',113],['Бусад',7]]),  // Бусад = Гэрэгэ 4 + Mobile 3
+  // PDF 9 — топ 10 (засварын төрөл 3 · бүтээгдэхүүн), 610 тикет. Ангиллын шошго (t) таамаг.
+  issues: mkIs([
+    ['Бүтээгдэхүүн · MBPlus',153,'Бүтээгдэхүүн'],['Пос · MBPlus',68,'Засвар'],
+    ['Нөхөж залгасан · Pro',60,'Мэдээлэл'],['Бараа бүртгэл · MBPlus',57,'Сургалт'],
+    ['Борлуулалт · MBPlus',53,'Сургалт'],['Мэдээлэл · MBPlus',50,'Мэдээлэл'],
+    ['Шугам шилжүүлэх · Pro',50,'Мэдээлэл'],['Мбизнес апп · MBPlus',45,'Мэдээлэл'],
+    ['Сунгалт · Pro',37,'Мэдээлэл'],['Тохиргоо · Pro',37,'Тохиргоо'],
+  ]),
+  // [шийдсэн, шийдээгүй + хүлээж буй, шилжүүлсэн]
+  issueStatus: {
+    'Бүтээгдэхүүн · MBPlus': [146,7,0], 'Пос · MBPlus': [65,1,2], 'Нөхөж залгасан · Pro': [60,0,0], 'Бараа бүртгэл · MBPlus': [54,2,1],
+    'Борлуулалт · MBPlus': [51,2,0], 'Мэдээлэл · MBPlus': [47,1,2], 'Шугам шилжүүлэх · Pro': [49,0,1], 'Мбизнес апп · MBPlus': [44,1,0],
+    'Сунгалт · Pro': [36,0,1], 'Тохиргоо · Pro': [37,0,0],
+  },
+  // PDF 11 — бүтээгдэхүүн тус бүрийн топ 8 асуудал (засварын төрөл 3), pct = тухайн бүтээгдэхүүний тикетэд эзлэх хувь.
+  // Шилжүүлсэн — PDF 13 (MBPlus 22, MPos 5, Pro 2). Гэрэгэ 4, Mobile 3 = Бусад.
+  prodIssues: [
+    { prod: 'MPLUS', sub: 'шийдвэрлэлт 94.7% · L1 478 · L2 198 · L3 16 · шилжүүлсэн 22', cats: [
+      { n: 'Бүтээгдэхүүн', pct: 16.2, c: 112 }, { n: 'Пос', pct: 9.8, c: 68 }, { n: 'Борлуулалт', pct: 5.1, c: 35 },
+      { n: 'Бараа бүртгэл', pct: 4.5, c: 31 }, { n: 'Мэдээлэл', pct: 4.3, c: 30 }, { n: 'Тайлан', pct: 4.0, c: 28 },
+      { n: 'Мбизнес апп', pct: 3.9, c: 27 }, { n: 'Нөхөж залгасан', pct: 3.8, c: 26 },
+    ] },
+    { prod: 'PROPOS', sub: 'шийдвэрлэлт 97.3% · L1 249 · L2 155 · L3 6 · шилжүүлсэн 2', cats: [
+      { n: 'Сунгалт', pct: 9.0, c: 37 }, { n: 'Нөхөж залгасан', pct: 7.6, c: 31 }, { n: 'Принтер', pct: 7.6, c: 31 },
+      { n: 'Бараа бүртгэл', pct: 6.3, c: 26 }, { n: 'Андуурсан дуудлага', pct: 6.1, c: 25 }, { n: 'Интернет', pct: 5.6, c: 23 },
+      { n: 'Шугам шилжүүлэх', pct: 5.6, c: 23 }, { n: 'Дахин суурилуулалт', pct: 4.6, c: 19 },
+    ] },
+    { prod: 'MPOS', sub: 'шийдвэрлэлт 92.9% · L1 89 · L2 22 · L3 2 · шилжүүлсэн 5', cats: [
+      { n: 'Бүтээгдэхүүн', pct: 20.4, c: 23 }, { n: 'Мбизнес апп', pct: 15.9, c: 18 }, { n: 'Мэдээлэл', pct: 8.8, c: 10 },
+      { n: 'Нэвтрэх нэр / нууц үг', pct: 8.8, c: 10 }, { n: 'Шугам шилжүүлэх', pct: 6.2, c: 7 }, { n: 'Тохиргоо', pct: 5.3, c: 6 },
+      { n: 'Цаас бүртгэл', pct: 5.3, c: 6 }, { n: 'Пос гэмтэл', pct: 3.5, c: 4 },
+    ] },
+  ],
+  // PDF 5–6: c = авсан (нийт 1,096 — Business loan 38 орсон: Bayarmaa.T, Bayarmaa.N), tk = бүртгэсэн (1,222), t = яриа, r = оноо.
+  agents: mkAg([
+    ['Otgonbayar.L',    165, 196, 4.4,  4.82],
+    ['Sumiya.D',        160, 167, 5.5,  4.00],
+    ['Tugssaikhan.G',   147, 161, 4.3,  4.75],
+    ['Ganchimeg.A',     126, 154, 7.1,  4.91],
+    ['Ariuntuul.G',     118, 79,  3.8,  4.33],
+    ['Saranchimeg',     96,  95,  3.1,  4.91],
+    ['Bymbatogtokh.T',  69,  84,  4.4,  5.00],
+    ['CRM-Temuulen',    65,  78,  5.1,  4.00],
+    ['Bayarmaa.T',      37,  9,   2.9,  5.00],
+    ['Amanbol',         33,  32,  11.0, 4.75],
+    ['Bayarmaa.N',      24,  4,   3.1,  null],
+    ['Khaliunaa',       17,  6,   2.6,  null],
+    ['Baasanjargal',    17,  24,  2.2,  5.00],
+    ['Zolbayr',         12,  28,  10.0, 5.00],
+    ['Bayarsaikhan.E',  8,   12,  4.5,  5.00],
+    ['Munkh-Orgil.B',   2,   0,   0.3,  5.00],
+    ['Zolbayar.G',      0,   79,  0.0,  null],
+    ['Khadaan',         0,   10,  0.0,  null],
+    ['Munkhbolor',      0,   3,   0.0,  null],
+    ['Bujinlkham.T',    0,   1,   0.0,  null],
+  ]),
+  // Ажилтны дэд мөр: шийдвэрлэлт (шийдэгдсэн ÷ бүртгэсэн), тикет ÷ дуудлага, шилжүүлсэн тикет.
+  agentIssues: {
+    'Otgonbayar.L': 'шийдвэрлэлт 97.4% · тикет/дуудлага 119%',
+    'Sumiya.D': 'шийдвэрлэлт 99.4% · тикет/дуудлага 104%',
+    'Tugssaikhan.G': 'шийдвэрлэлт 90.7% · тикет/дуудлага 110% · шилжүүлсэн 3',
+    'Ganchimeg.A': 'шийдвэрлэлт 98.7% · тикет/дуудлага 122% · шилжүүлсэн 1',
+    'Ariuntuul.G': 'шийдвэрлэлт 94.9% · тикет/дуудлага 67% · шилжүүлсэн 4',
+    'Saranchimeg': 'шийдвэрлэлт 100% · тикет/дуудлага 99%',
+    'Bymbatogtokh.T': 'шийдвэрлэлт 98.8% · тикет/дуудлага 122%',
+    'CRM-Temuulen': 'шийдвэрлэлт 100% · тикет/дуудлага 120%',
+    'Bayarmaa.T': 'шийдвэрлэлт 55.6% · тикет/дуудлага 24% · шилжүүлсэн 3',
+    'Amanbol': 'шийдвэрлэлт 87.5% · тикет/дуудлага 97% · шилжүүлсэн 2',
+    'Bayarmaa.N': 'шийдвэрлэлт 25.0% · тикет/дуудлага 17% · шилжүүлсэн 3',
+    'Khaliunaa': 'шийдвэрлэлт 66.7% · тикет/дуудлага 35% · шилжүүлсэн 2',
+    'Baasanjargal': 'шийдвэрлэлт 100% · тикет/дуудлага 141%',
+    'Zolbayr': 'шийдвэрлэлт 92.9% · тикет/дуудлага 233% · шилжүүлсэн 1',
+    'Bayarsaikhan.E': 'шийдвэрлэлт 41.7% · тикет/дуудлага 150% · шилжүүлсэн 6',
+    'Zolbayar.G': 'шийдвэрлэлт 97.5%',
+    'Khadaan': 'шийдвэрлэлт 90.0% · шилжүүлсэн 1',
+    'Munkhbolor': 'шийдвэрлэлт 0% · шилжүүлсэн 3',
+    'Bujinlkham.T': 'шийдвэрлэлт 100%',
+  },
+  // PDF 16–19 (M-line). Ажилтны нэрийг хэрэглэгчийн өмнө заасан дотуур дугаараар (PDF: 624 Золбаяр, 636 Золбаяр.О,
+  // 630 Бат-Эрдэнэ, 633 Хадаан). ok = шууд авсан + яриа бүртгэгдсэн шилжүүлэг (W18–W19-ийн "24ц дахин залгаагүй"-гээс өөр).
+  // rows[].daily — PDF 19, зөвхөн өдрийн нийт (шууд + шилж.). 11/17-ны 23 шилжүүлгийн яриа 0 сек бүртгэгдсэн (noDur).
+  mline: {
+    direct: 29, directAns: 23, waitSec: 13, transferred: 131, transAns: 108, ok: 131,
+    okLabel: 'нийт 160-ийн 81.9% · шууд авсан + яриа бүртгэгдсэн шилжүүлэг',
+    note: 'Авсан = ярианы хугацаа > 0 · Амжилттай = шууд авсан + яриа бүртгэгдсэн шилжүүлэг · Шууд 6 аваагүй (тасалсан 3, timeout 3) · дундаж яриа 4.2 мин, нийт 9.1 цаг · 11/17-ны 23 шилжүүлгийн яриа 0 сек бүртгэгдсэн (системийн алдаа байж болзошгүй)',
+    days: [
+      { d: '2026-11-16', dir: 6, dirAns: 5, trans: 19, transAns: 19, ok: 24 },
+      { d: '2026-11-17', dir: 5, dirAns: 5, trans: 23, transAns: 0, ok: 5, noDur: true },
+      { d: '2026-11-18', dir: 4, dirAns: 1, trans: 35, transAns: 35, ok: 36 },
+      { d: '2026-11-19', dir: 4, dirAns: 4, trans: 23, transAns: 23, ok: 27 },
+      { d: '2026-11-20', dir: 7, dirAns: 6, trans: 21, transAns: 21, ok: 27 },
+      { d: '2026-11-21', dir: 2, dirAns: 2, trans: 4,  transAns: 4, ok: 6 },
+      { d: '2026-11-22', dir: 1, dirAns: 0, trans: 6,  transAns: 6, ok: 6 },
+    ],
+    rows: [
+      { ext: '624', n: 'Tugsuu',       direct: 11, trans: 67, transAns: 55, ok: 66, daily: [9, 14, 9, 16, 23, 3, 4] },
+      { ext: '636', n: 'Zolbayr.U',    direct: 1,  trans: 22, transAns: 15, ok: 16, daily: [2, 8, 11, 2, null, null, null] },
+      { ext: '637', n: 'Togtokhoo',    direct: 5,  trans: 15, transAns: 15, ok: 20, daily: [6, null, 12, 2, null, null, null] },
+      { ext: '630', n: 'Khadaan',      direct: 2,  trans: 11, transAns: 9,  ok: 11, daily: [4, 3, 4, 2, null, null, null] },
+      { ext: '628', n: 'Turmandakh',   direct: 2,  trans: 9,  transAns: 7,  ok: 9,  daily: [2, 3, null, 2, 4, null, null] },
+      { ext: '633', n: 'Saraa.Sumiya', direct: 2,  trans: 7,  transAns: 7,  ok: 9,  daily: [1, null, null, 3, null, 3, 2] },
+    ],
+  },
+  recv: S_RECV,
+  recvLabels: { unres: 'ШИЙДЭГДЭЭГҮЙ + ХҮЛЭЭЖ БУЙ', wait: 'ШИЛЖҮҮЛСЭН' },
+  // РД W3 — "RD_solih_(11.16-11.22).pdf" №10: Уран хас, 11/23-нд шийдсэн (тайлангийн хугацааны дараах өдөр), төлсөн.
+  rd: { label: '11.16 – 11.22', success: 1, paid: 1, agentsLabel: '11.16 – 11.22',
+        agents: [{ n: 'Zolbayr', success: 1, paid: 1 }] },
+  recvNote: 'Тикет бүртгэсэн ажилтнаар: ✗ = шийдэгдээгүй 7 + харилцагчийг хүлээж буй 20, ↗ = өөрөө шилжүүлсэн 29. Шилжүүлсэн тикетийг хүлээн авсан: Э.Баярсайхан 8 · П.Ууганхүү 4 · И.Юмжирдулам 4 · Г.Дэлгэрэх 3 · Э.Хадаан, Х.Цэнгүүн, Д.Сумъяа, Т.Өнөболд, Г.Золбаяр, П.Долгор, О.Төрмандах тус бүр 2 · бусад 7 хүн 1.',
+}
 // Mline-г хэд хэдэн долоо хоногоор нэгтгэх (сарын харагдац): тоог нэмж, өдрүүдийг залгаж, хүлээлтийг авсан тоогоор жигнэнэ.
 function mergeMline(...list: MlineData[]): MlineData {
   const nDays = list.map(m => m.days?.length ?? 7)
@@ -2171,13 +2347,18 @@ function mergeAgg(...list: Agg[]): Agg {
 const RM7 = mergeAgg(RA, RB, RC)
 const RM8 = mergeAgg(RD, RE, RF, RG)
 const RM10 = mergeAgg(RL, RO, RN, RP, RQ)
-// 11-р сар = W18 + W19. mergeAgg нь levels / issueStatus / prodIssues-г хаядаг (долоо хоног бүр өөр ангилалтай);
+// 11-р сар = W18 + W19 + W20. mergeAgg нь levels / issueStatus / prodIssues-г хаядаг (долоо хоног бүр өөр ангилалтай);
 // unresWaiting, missedUniq (W18-д байхгүй тул зөвхөн W19) ба Mline-г тусад нь нэгтгэв.
 const RM11: Agg = {
-  ...mergeAgg(RR, RS),
-  unresWaiting: (RR.unresWaiting ?? 0) + (RS.unresWaiting ?? 0),
-  mline: mergeMline(RR.mline!, RS.mline!),
-  rd: { label: '11.02 – 11.15', total: 9, success: 8, paid: 7, pending: 1, ...RD_NOV },
+  ...mergeAgg(RR, RS, RT),
+  unresWaiting: (RR.unresWaiting ?? 0) + (RS.unresWaiting ?? 0) + (RT.unresWaiting ?? 0),
+  mline: {
+    ...mergeMline(RR.mline!, RS.mline!, RT.mline!),
+    okLabel: 'W18–W19: 24ц дахин залгаагүй · W20: шууд + яриа бүртгэгдсэн (тодорхойлолт өөр)',
+    note: 'Авсан = ярианы хугацаа > 0 · Амжилттай: W18–W19 = авсан ба 24ц дахин залгаагүй, W20 = шууд авсан + яриа бүртгэгдсэн шилжүүлэг · W20-ийн ажилтны өдрийн задаргаа зөвхөн нийт тоогоор',
+  },
+  // РД: "RD_solih_(11.16-11.22).pdf" — 9 бичлэг (хүлээж байсан Уран хас №8-ыг хэрэглэгчийн хүсэлтээр хасав; 11/23-нд шийдсэн №10 үлдсэн).
+  rd: { label: '11.02 – 11.22', total: 9, success: 9, paid: 8, ...RD_NOV },
 }
 const JUL_DAYS = DAILY_ALL.filter(r => r.d < '2026-08-01').map(r => r.d)
 const AUG_DAYS = DAILY_ALL.filter(r => r.d >= '2026-08-01' && r.d < '2026-09-01').map(r => r.d)
@@ -2186,7 +2367,7 @@ const OCT_DAYS = DAILY_ALL.filter(r => r.d >= '2026-10-01' && r.d <= '2026-11-01
 const NOV_DAYS = DAILY_ALL.filter(r => r.d >= '2026-11-02').map(r => r.d)
 
 // ── Reports config ─────────────────────────────────────────────────────────────
-type RepKey = 'W1' | 'W2' | 'W3' | 'W4' | 'W5' | 'W6' | 'W7' | 'W8' | 'W9' | 'W10' | 'W11' | 'W12' | 'W13' | 'W14' | 'W15' | 'W16' | 'W17' | 'W18' | 'W19' | 'M7' | 'M8' | 'M9' | 'M10' | 'M11' | 'ALL'
+type RepKey = 'W1' | 'W2' | 'W3' | 'W4' | 'W5' | 'W6' | 'W7' | 'W8' | 'W9' | 'W10' | 'W11' | 'W12' | 'W13' | 'W14' | 'W15' | 'W16' | 'W17' | 'W18' | 'W19' | 'W20' | 'M7' | 'M8' | 'M9' | 'M10' | 'M11' | 'ALL'
 const REPORTS: Record<RepKey, { daily: DayRow[]; agg: Agg; hourly: HourRow[]; label: string; defaultDays: string[] }> = {
   W1: { daily: DAILY_A, agg: RA, hourly: HOURLY, label: '07/06–07/12',
         defaultDays: DAILY_A.filter(r => r.d <= '2026-07-12').map(r => r.d) },
@@ -2226,6 +2407,8 @@ const REPORTS: Record<RepKey, { daily: DayRow[]; agg: Agg; hourly: HourRow[]; la
         defaultDays: DAILY_Q.map(r => r.d) },
   W19:{ daily: DAILY_R, agg: RS, hourly: HOURLY_W19, label: '11/09–11/15',
         defaultDays: DAILY_R.map(r => r.d) },
+  W20:{ daily: DAILY_S, agg: RT, hourly: HOURLY_W20, label: '11/16–11/22',
+        defaultDays: DAILY_S.map(r => r.d) },
   M7: { daily: DAILY_ALL.filter(r => r.d < '2026-08-01'), agg: RM7, hourly: HOURLY, label: '7-р сар',
         defaultDays: JUL_DAYS },
   M8: { daily: DAILY_ALL.filter(r => r.d >= '2026-08-01' && r.d < '2026-09-01'), agg: RM8, hourly: HOURLY, label: '8-р сар',
@@ -2273,11 +2456,12 @@ const CHAN_RATES: Record<RepKey, Record<string, number>> = {
   W17: { ts: 0.653, mb: 0.578, pos: 0.480, loan: 0.679, nd: 0.50 },
   W18: { ts: 0.767, mb: 0.700, pos: 0.491, loan: 0.50,  nd: 0.50 },  // pos = (MBank 183 + Mline 33) / (395 + 45)
   W19: { ts: 0.665, mb: 0.566, pos: 0.516, loan: 0.830, nd: 0.50 },  // Voice Queue: TS 912/1371, MB+ 124/219, MBank 64/124, loan 39/47
+  W20: { ts: 0.791, mb: 0.806, pos: 0.762, loan: 0.927, nd: 0.50 },  // TS 468/592, MB+ 340/422, MBank 250/328, loan 38/41
   M7: { ts: 0.76,  mb: 0.71,  pos: 0.71,  loan: 0.81,  nd: 0.90 },
   M8:  { ts: 0.54,  mb: 0.54,  pos: 0.57,  loan: 0.74,  nd: 0.70 },
   M9:  { ts: 0.686, mb: 0.672, pos: 0.717, loan: 0.844, nd: 0.50 },
   M10: { ts: 0.630, mb: 0.610, pos: 0.567, loan: 0.774, nd: 0.50 },  // W13–W17 дуудлагын тоогоор жигнэсэн
-  M11: { ts: 0.702, mb: 0.661, pos: 0.496, loan: 0.830, nd: 0.50 },  // W18 + W19, дуудлагын тоогоор жигнэсэн
+  M11: { ts: 0.722, mb: 0.713, pos: 0.594, loan: 0.875, nd: 0.50 },  // W18 + W19 + W20, дуудлагын тоогоор жигнэсэн
   ALL: { ts: 0.55,  mb: 0.50,  pos: 0.52,  loan: 0.78,  nd: 0.90 },
 }
 
@@ -2319,7 +2503,7 @@ const MONTHS: { label: string; rep: RepKey; keys: RepKey[] }[] = [
   { label: '8-р сар', rep: 'M8', keys: ['W5', 'W6', 'W7', 'W8'] },
   { label: '9-р сар', rep: 'M9', keys: ['W9', 'W10', 'W11', 'W12'] },
   { label: '10-р сар', rep: 'M10', keys: ['W13', 'W14', 'W15', 'W16', 'W17'] },
-  { label: '11-р сар', rep: 'M11', keys: ['W18', 'W19'] },
+  { label: '11-р сар', rep: 'M11', keys: ['W18', 'W19', 'W20'] },
 ]
 const OVERVIEW: { rep: RepKey; label: string; sub: string; ic: string }[] = [
   { rep: 'ALL', label: 'Бүх хугацаа', sub: '11 долоо хоног', ic: '📊' },
@@ -2327,7 +2511,7 @@ const OVERVIEW: { rep: RepKey; label: string; sub: string; ic: string }[] = [
   { rep: 'M8', label: '8-р сар', sub: '4 долоо хоног', ic: '📅' },
   { rep: 'M9', label: '9-р сар', sub: '2 долоо хоног', ic: '📅' },
   { rep: 'M10', label: '10-р сар', sub: '5 долоо хоног', ic: '📅' },
-  { rep: 'M11', label: '11-р сар', sub: '2 долоо хоног', ic: '📅' },
+  { rep: 'M11', label: '11-р сар', sub: '3 долоо хоног', ic: '📅' },
 ]
 const WEEK_VOL: Record<string, number> = Object.fromEntries(
   MONTHS.flatMap(m => m.keys).map(k => {
@@ -2550,7 +2734,7 @@ function HourChart({ hourly, fac }: { hourly: HourRow[]; fac: number }) {
 
 // Mline POS өдөр бүрээр: багана = шууд ирсэн + Operator-оос шилжүүлсэн, Авсан / Алдсан-аар задалсан.
 // Hover tooltip-д шууд/шилжүүлсний задаргаа ба ажилтан бүрийн [шууд авсан · шилжиж ирсэн].
-function MlineDayChart({ m }: { m: MlineData }) {
+function MlineDayChart({ m, sel }: { m: MlineData; sel?: Set<number> }) {
   const days = m.days ?? []
   const w = 1000, h = 280, padB = 40, padT = 18, padL = 32, plot = h - padT - padB
   const [hover, setHover] = useState<number | null>(null)
@@ -2560,7 +2744,7 @@ function MlineDayChart({ m }: { m: MlineData }) {
     ans: d.dirAns + d.transAns,
     miss: d.dir + d.trans - d.dirAns - d.transAns,
     agents: m.rows.flatMap(r => { const c = r.daily?.[i]; return c ? [{ n: r.n, ext: r.ext, c }] : [] }),
-  }))
+  })).filter((_, i) => !sel || sel.has(i))
   const max = Math.max(...rows.map(r => r.ans + r.miss), 1) * 1.12
   const bw = (w - padL - 8) / (rows.length || 1)
   const barW = Math.min(bw * 0.56, 64)
@@ -2627,10 +2811,14 @@ function MlineDayChart({ m }: { m: MlineData }) {
             {r.d.ok != null && <div className="chart-tip-row"><span>Амжилттай</span><b>{r.d.ok}</b></div>}
             {r.agents.length > 0 && (
               <>
-                <div className="chart-tip-h" style={{ marginTop: 8 }}>Ажилтан · шууд авсан · шилжиж ирсэн</div>
+                <div className="chart-tip-h" style={{ marginTop: 8 }}>
+                  {r.agents.some(a => typeof a.c === 'number') ? 'Ажилтан · нийт (шууд + шилж.)' : 'Ажилтан · шууд авсан · шилжиж ирсэн'}
+                </div>
                 {r.agents.map((a, j) => (
                   <div key={j} className="chart-tip-row"><span>{a.n} <span style={{ opacity: .6 }}>{a.ext}</span></span>
-                    <b><span style={{ color: C.blue }}>{a.c[0]}</span> · <span style={{ color: C.violet }}>{a.c[1]}</span></b></div>
+                    {typeof a.c === 'number'
+                      ? <b>{a.c}</b>
+                      : <b><span style={{ color: C.blue }}>{a.c[0]}</span> · <span style={{ color: C.violet }}>{a.c[1]}</span></b>}</div>
                 ))}
               </>
             )}
@@ -3855,7 +4043,7 @@ const RETENTION_DATA: RetentionData = {
 
 // Сунгалтын Target — хугацаа тус бүрээр (₮). 11.01–11.17 — хэрэглэгчээс.
 const RETENTION_TARGET: Record<CarePeriodKey, { goal: number; current: number }> = {
-  'p2026-11-01': { goal: 169_700_000, current: 76_565_000 },
+  'p2026-11-01': { goal: 169_700_000, current: 99_640_560 },
   'p2026-09-15': { goal: RETENTION_DATA.totalTarget, current: RETENTION_DATA.currentTarget },
 }
 
@@ -3915,12 +4103,13 @@ function RetentionSection({ period }: { period: CarePeriodKey }) {
 }
 
 // ── RD — "РД солиулсан" тайлан (Call / Care-тэй адил тусдаа хуудас) ─────────────
-type RdPeriodKey = 'M11' | 'W18' | 'W19'
+type RdPeriodKey = 'M11' | 'W18' | 'W19' | 'W20'
 const RD_PERIODS: { key: RdPeriodKey; label: string; sub: string }[] = [
-  { key: 'M11', label: '11-р сар', sub: '2026.11.02 – 11.15' },
+  { key: 'M11', label: '11-р сар', sub: '2026.11.02 – 11.22' },
   // RD-ийн өөрийн дугаарлалт: W1 = Call-ын W18, W2 = W19
   { key: 'W18', label: 'W1', sub: '2026.11.02 – 11.08' },
   { key: 'W19', label: 'W2', sub: '2026.11.09 – 11.15' },
+  { key: 'W20', label: 'W3', sub: '2026.11.16 – 11.22' },
 ]
 
 // Дэлгэрэнгүй жагсаалт — "RD_solih_7honogoor1.pdf" (хуудас 1–3 мөр мөрөөрөө таарна). paid: null = хүлээгдэж буй.
@@ -3933,12 +4122,15 @@ const RD_RECORDS: RdRecord[] = [
   { no: 5, shop: 'Үр гүнцэг',                 phone: '96100696', oldRd: 'ЕТ89092901', newRd: 'ИР89081013', solved: '2026-11-08 11:32', agent: 'Saranchimeg', product: 'Pro', paid: true },
   { no: 6, shop: 'Баян Хан-Хөхий',            phone: '99676357', oldRd: '4372581',    newRd: '4370449',    solved: '2026-11-03 14:24', agent: 'Zolbayr',     product: 'Pro', paid: true },
   { no: 7, shop: 'Star supermarket',          phone: '88099049', oldRd: 'УМ90040924', newRd: '7025593',    solved: '2026-11-09 15:04', agent: 'Zolbayr',     product: 'Pro', paid: false },
-  { no: 8, shop: 'Уран хас',                  phone: '99100561', oldRd: 'ФМ85111539', newRd: '4397738',    solved: null,               agent: null,          product: 'Pro', paid: null },
   { no: 9, shop: 'Зүрх мартахгүй',            phone: '91069095', oldRd: 'АМ91072700', newRd: 'ФБ91120910', solved: '2026-11-02 15:05', agent: 'Zolbayr',     product: 'Pro', paid: true },
+  // №10 — W3 тайлангаас (шинэ РД нь №6-тай ижил — PDF-д байгаагаар).
+  { no: 10, shop: 'Уран хас',                 phone: '99100561', oldRd: 'ФМ85111539', newRd: '4370449',    solved: '2026-11-23',       agent: 'Zolbayr',     product: 'Pro', paid: true },
 ]
-const RD_GROUPS: { key: 'W18' | 'W19' | 'pending'; label: string; sub: string; test: (r: RdRecord) => boolean }[] = [
+const RD_GROUPS: { key: 'W18' | 'W19' | 'W20' | 'pending'; label: string; sub: string; test: (r: RdRecord) => boolean }[] = [
   { key: 'W18', label: 'W1', sub: '2026.11.02 – 11.08', test: r => r.solved != null && r.solved.slice(0, 10) <= '2026-11-08' },
   { key: 'W19', label: 'W2', sub: '2026.11.09 – 11.15', test: r => r.solved != null && r.solved.slice(0, 10) >= '2026-11-09' && r.solved.slice(0, 10) <= '2026-11-15' },
+  // W3: 11/23-нд шийдсэн №10-г W3 тайланд орсон тул энд тооцов
+  { key: 'W20', label: 'W3', sub: '2026.11.16 – 11.22', test: r => r.solved != null && r.solved.slice(0, 10) >= '2026-11-16' },
   { key: 'pending', label: 'Хүлээгдэж буй', sub: 'Харилцагчийг хүлээж байгаа', test: r => r.solved == null },
 ]
 
@@ -3946,7 +4138,7 @@ function RdRecordList({ pk }: { pk: RdPeriodKey }) {
   // 11-р сар: нэг "Нийт" бүлэг, мөр бүрийн ард W1 / W2 шошго. W1 / W2 таб: тухайн долоо хоногийн бүлэг.
   const all = pk === 'M11'
   const groups = all
-    ? [{ key: 'all', label: 'Нийт', sub: '2026.11.02 – 11.15', test: (_: RdRecord) => true }]
+    ? [{ key: 'all', label: 'Нийт', sub: '2026.11.02 – 11.22', test: (_: RdRecord) => true }]
     : RD_GROUPS.filter(g => g.key === pk)
   const weekOf = (r: RdRecord) => RD_GROUPS.find(g => g.test(r))!
   const payCell = (r: RdRecord) => r.paid == null
@@ -4075,7 +4267,7 @@ function RdSection({ onCall, onCare, theme, onToggleTheme }: {
             </div>
 
             {rd.weeks && (
-              <div className="two grid" style={{ gap: 15 }}>
+              <div className="grid" style={{ gap: 15, gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
                 {rd.weeks.map((w, i) => {
                   const wu = w.success - w.paid
                   return (
@@ -4130,7 +4322,7 @@ function RdSection({ onCall, onCare, theme, onToggleTheme }: {
             <RdRecordList pk={pk} />
 
             <div style={{ fontSize: 11, color: careCol.muted }}>
-              Эх сурвалж: RD_solih_7honogoor.xlsx · 7 хоног Даваа–Ням{rd.pending != null ? '' : ' · хүлээгдэж буй 1 тикет аль долоо хоногийнх нь тодорхойгүй (11-р сар харагдацад)'}
+              Эх сурвалж: RD_solih_7honogoor.xlsx · 7 хоног Даваа–Ням
             </div>
           </div>
         )
@@ -4248,7 +4440,7 @@ export { ErrorBoundary }
 // ── Component ─────────────────────────────────────────────────────────────────
 export default function App() {
   const [topTab, setTopTab] = useState<'call' | 'care' | 'rd'>('call')
-  const [rep, setRep] = useState<RepKey>('W19')
+  const [rep, setRep] = useState<RepKey>('W20')
   const [selDays, setSelDays] = useState<Set<string>>(() => new Set(REPORTS[rep].defaultDays))
   const [selProd, setSelProd] = useState<string | null>(null)
   const [expandedCat, setExpandedCat] = useState<string | null>(null)
@@ -4697,10 +4889,37 @@ export default function App() {
 
       {/* Mline POS line */}
       {R.mline && (() => {
-        const m = R.mline
+        const mAll = R.mline
+        // Өдрөөр шүүх: сонгосон өдрүүдийн days[] ба rows[].daily-г нэмнэ. Өдрөөр байхгүй үзүүлэлт (хүлээлт, ажилтны авсан/амжилттай) → "—".
+        const allDays = mAll.days ?? []
+        const selIdx = allDays.map((d, i) => (selDays.has(d.d) ? i : -1)).filter(i => i >= 0)
+        const filtered = allDays.length > 0 && selIdx.length < allDays.length
+        const sumD = (f: (d: NonNullable<MlineData['days']>[number]) => number) => selIdx.reduce((t, i) => t + f(allDays[i]), 0)
+        const okKnown = selIdx.every(i => allDays[i].ok != null)
+        type VRow = { ext: string; n: string; direct: number | null; trans: number | null; total: number; transAns: number | null; ok: number | null }
+        const vRows: VRow[] = !filtered
+          ? mAll.rows.map(r => ({ ext: r.ext, n: r.n, direct: r.direct, trans: r.trans, total: r.direct + r.trans, transAns: r.transAns, ok: r.ok }))
+          : mAll.rows.flatMap(r => {
+              if (!r.daily) return []
+              const cells = selIdx.map(i => r.daily![i]).filter((c): c is [number, number] | number => c != null)
+              const split = cells.every(c => typeof c !== 'number')
+              const total = cells.reduce<number>((t, c) => t + (typeof c === 'number' ? c : c[0] + c[1]), 0)
+              if (!total) return []
+              const dir = split ? cells.reduce<number>((t, c) => t + (c as [number, number])[0], 0) : null
+              const tr = split ? cells.reduce<number>((t, c) => t + (c as [number, number])[1], 0) : null
+              return [{ ext: r.ext, n: r.n, direct: dir, trans: tr, total, transAns: null, ok: null }]
+            }).sort((x, y) => y.total - x.total)
+        const m = filtered ? {
+          ...mAll,
+          direct: sumD(d => d.dir), directAns: sumD(d => d.dirAns),
+          transferred: sumD(d => d.trans), transAns: sumD(d => d.transAns),
+          ok: okKnown ? sumD(d => d.ok ?? 0) : NaN,
+        } : mAll
+        const dash = <span style={{ color: 'var(--muted)', fontWeight: 400 }}>—</span>
         const pct = (a: number, b: number) => b ? a / b * 100 : 0
         const rateCol = (p: number) => p >= 50 ? C.teal : p >= 25 ? C.gold : C.coral
-        const transMax = Math.max(...m.rows.map(r => r.trans), 1)
+        const transMax = Math.max(...vRows.map(r => r.trans ?? r.total), 1)
+        const selTag = filtered ? ` · сонгосон ${selIdx.length} өдөр` : ''
         const kpi = (label: string, main: string, sub: string, col: string) => (
           <div style={{ flex: '1 1 0', display: 'flex', flexDirection: 'column', justifyContent: 'center', background: `${col}12`, border: `1px solid ${col}30`, borderRadius: 10, padding: '10px 14px' }}>
             <div style={{ fontSize: 10, color: col, fontWeight: 600, letterSpacing: '0.04em', marginBottom: 4 }}>{label}</div>
@@ -4713,18 +4932,17 @@ export default function App() {
           <Reveal className="grid mline" style={{ marginBottom: 14 }}>
             <div className="card" style={{ display: 'flex', flexDirection: 'column' }}>
               <div className="card-h">
-                <div className="card-title"><span className="tdot" style={{ background: C.violet }} />Mline POS — үзүүлэлт</div>
+                <div className="card-title"><span className="tdot" style={{ background: C.violet }} />Mline POS — үзүүлэлт{selTag}</div>
               </div>
               <div className="mline-kpis">
                 {kpi('ШУУД ИРСЭНЭЭС АВСАН', `${m.directAns} / ${m.direct}`, `${pct(m.directAns, m.direct).toFixed(1)}%`, C.blue)}
                 {kpi('ШИЛЖҮҮЛСНЭЭС АВСАН', `${m.transAns} / ${m.transferred}`, `${pct(m.transAns, m.transferred).toFixed(1)}%`, C.violet)}
-                {kpi('АМЖИЛТТАЙ', fmt(m.ok), `шилжүүлсний ${pct(m.ok, m.transferred).toFixed(1)}% · 24ц дахин залгаагүй`, C.teal)}
-                {kpi('ДУНДАЖ ХҮЛЭЭЛТ', `${m.waitSec} сек`, 'шууд ирсэн дуудлага', C.gold)}
+                {kpi('ДУНДАЖ ХҮЛЭЭЛТ', `${m.waitSec} сек`, filtered ? 'шууд ирсэн · 7 хоногийн дундаж (өдрөөр байхгүй)' : 'шууд ирсэн дуудлага', C.gold)}
               </div>
             </div>
             <div className="card">
               <div className="card-h">
-                <div className="card-title"><span className="tdot" style={{ background: C.violet }} />Mline POS — ажилтнаар</div>
+                <div className="card-title"><span className="tdot" style={{ background: C.violet }} />Mline POS — ажилтнаар{selTag}</div>
                 <div style={{ fontSize: 11, color: 'var(--muted)' }}>Шууд ирсэн ба Operator queue-ээс шилжиж ирсэн</div>
               </div>
               <div style={{ overflowX: 'auto' }}>
@@ -4738,22 +4956,26 @@ export default function App() {
                     <th style={{ textAlign: 'right' }}>Авсан %</th>
                   </tr></thead>
                   <tbody>
-                    {m.rows.map((r, i) => {
-                      const p = pct(r.transAns, r.trans)
+                    {vRows.length === 0 && (
+                      <tr><td colSpan={7} style={{ color: 'var(--muted)', fontSize: 12, padding: '10px 4px' }}>Сонгосон өдрүүдэд ажилтны дуудлага алга.</td></tr>
+                    )}
+                    {vRows.map((r, i) => {
+                      const p = r.transAns != null && r.trans ? pct(r.transAns, r.trans) : null
+                      const tr = r.trans ?? r.total
                       return (
                         <tr key={i}>
                           <td className="num" style={{ color: 'var(--muted)' }}>{r.ext}</td>
-                          <td className="name" style={{ opacity: r.n === 'Нэр бүртгэлгүй' ? 0.6 : 1 }}>{r.n}</td>
-                          <td className="num" style={{ textAlign: 'right', color: C.blue, fontWeight: 600 }}>{r.direct}</td>
-                          <td className="num" style={{ textAlign: 'right' }}>{r.trans}</td>
+                          <td className="name">{r.n}</td>
+                          <td className="num" style={{ textAlign: 'right', color: C.blue, fontWeight: 600 }}>{r.direct ?? dash}</td>
+                          <td className="num" style={{ textAlign: 'right' }}>{r.trans ?? <span title="шууд + шилжүүлсэн нийт">{r.total}<span style={{ color: 'var(--muted)', fontSize: 10 }}> нийт</span></span>}</td>
                           <td className="barcell">
                             <div className="tbl-bar" style={{ position: 'relative' }}>
-                              <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${r.trans / transMax * 100}%`, background: `${C.violet}33` }} />
-                              <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${r.transAns / transMax * 100}%`, background: C.violet }} />
+                              <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${tr / transMax * 100}%`, background: `${C.violet}33` }} />
+                              {r.transAns != null && <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${r.transAns / transMax * 100}%`, background: C.violet }} />}
                             </div>
                           </td>
-                          <td className="num" style={{ textAlign: 'right', color: C.teal, fontWeight: 600 }}>{r.ok}</td>
-                          <td className="num" style={{ textAlign: 'right', fontWeight: 700, color: rateCol(p) }}>{p.toFixed(1)}%</td>
+                          <td className="num" style={{ textAlign: 'right', color: C.teal, fontWeight: 600 }}>{r.ok ?? dash}</td>
+                          <td className="num" style={{ textAlign: 'right', fontWeight: 700, color: p != null ? rateCol(p) : undefined }}>{p != null ? `${p.toFixed(1)}%` : dash}</td>
                         </tr>
                       )
                     })}
@@ -4762,14 +4984,14 @@ export default function App() {
                       <td className="num" style={{ textAlign: 'right', fontWeight: 700 }}>{m.directAns}</td>
                       <td className="num" style={{ textAlign: 'right', fontWeight: 700 }}>{m.transferred}</td>
                       <td className="num" style={{ color: 'var(--muted)', fontSize: 11 }}>авсан {m.transAns}</td>
-                      <td className="num" style={{ textAlign: 'right', fontWeight: 700, color: C.teal }}>{m.ok}</td>
+                      <td className="num" style={{ textAlign: 'right', fontWeight: 700, color: C.teal }}>{Number.isNaN(m.ok) ? '—' : m.ok}</td>
                       <td className="num" style={{ textAlign: 'right', fontWeight: 700, color: rateCol(pct(m.transAns, m.transferred)) }}>{pct(m.transAns, m.transferred).toFixed(1)}%</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
               <div style={{ fontSize: 10.5, color: 'var(--muted)', marginTop: 8 }}>
-                Авсан = ярианы хугацаа &gt; 0 · Амжилттай = авсан ба 24 цагийн дотор дахин залгаагүй · Авсан % = шилжиж ирснээс авсан
+                {filtered && 'Сонгосон өдрүүд: ажилтны авсан / амжилттай өдрөөр бүртгэгдээгүй тул «—» · нийт мөр өдрийн задаргаанаас · '}{m.note ?? 'Авсан = ярианы хугацаа > 0 · Амжилттай = авсан ба 24 цагийн дотор дахин залгаагүй · Авсан % = шилжиж ирснээс авсан'}
               </div>
             </div>
           </Reveal>
@@ -4777,13 +4999,13 @@ export default function App() {
             <Reveal className="grid" style={{ gridTemplateColumns: '1fr', marginBottom: 14 }}>
               <div className="card">
                 <div className="card-h">
-                  <div className="card-title"><span className="tdot" style={{ background: C.violet }} />Mline POS — өдөр бүрээр</div>
+                  <div className="card-title"><span className="tdot" style={{ background: C.violet }} />Mline POS — өдөр бүрээр{selTag}</div>
                   <div className="legend-inline">
                     <span><i style={{ background: C.teal }} />Авсан</span>
                     <span><i style={{ background: C.coral }} />Алдсан</span>
                   </div>
                 </div>
-                <MlineDayChart m={m} />
+                <MlineDayChart m={mAll} sel={filtered ? new Set(selIdx) : undefined} />
                 <div style={{ fontSize: 10.5, color: 'var(--muted)', marginTop: 6 }}>
                   Багана = шууд ирсэн + Operator-оос шилжүүлсэн · * тэр өдрийн шилжүүлгийн бичлэгт ярианы хугацаа бүртгэгдээгүй · 👆 багана дээр очиж ажилтнаар харна
                 </div>
@@ -4951,12 +5173,23 @@ export default function App() {
                   </div>
                 </div>
                 <div className="legend" style={{ width: '100%' }}>
-                  {R.levels.map((lv, i) => (
-                    <div key={i} className="lg">
-                      <div className="lg-l"><span className="lg-mk" style={{ background: lv.c }} />{lv.n}</div>
-                      <div><span className="lg-v">{(lv.v / lvTot * 100).toFixed(1)}%</span><span className="lg-c">{fmt(lv.v)}</span></div>
-                    </div>
-                  ))}
+                  {R.levels.map((lv, i) => {
+                    const info = R.levelInfo?.[lv.n]
+                    return (
+                      <div key={i}>
+                        <div className="lg">
+                          <div className="lg-l"><span className="lg-mk" style={{ background: lv.c }} />{lv.n}</div>
+                          <div><span className="lg-v">{(lv.v / lvTot * 100).toFixed(1)}%</span><span className="lg-c">{fmt(lv.v)}</span></div>
+                        </div>
+                        {info && (
+                          <div style={{ fontSize: 10, lineHeight: 1.45, color: 'var(--muted)', padding: '0 0 8px 16px', marginTop: -2 }}>
+                            {info.sub && <div>{info.sub}</div>}
+                            {info.top && <div style={{ color: 'var(--text-soft)' }}>{info.top}</div>}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
             </div>
@@ -5182,9 +5415,9 @@ export default function App() {
               <div>
                 {/* Status summary strip */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 6, marginBottom: 10 }}>
-                  {box('ШИЙДЭГДЭЭГҮЙ', totalUnres, RED)}
-                  {box('ШИЛЖҮҮЛСЭН (ХЭВЭЭР)', totalWait, MAROON)}
-                  {box('ШИЛЖҮҮЛЭЭД ШИЙДСЭН', totalOk, GREEN)}
+                  {box(R.recvLabels?.unres ?? 'ШИЙДЭГДЭЭГҮЙ', totalUnres, RED)}
+                  {box(R.recvLabels?.wait ?? 'ШИЛЖҮҮЛСЭН (ХЭВЭЭР)', totalWait, MAROON)}
+                  {box(R.recvLabels?.ok ?? 'ШИЛЖҮҮЛЭЭД ШИЙДСЭН', totalOk, GREEN)}
                 </div>
                 {/* Progress bar */}
                 {grand > 0 && (
@@ -5224,6 +5457,9 @@ export default function App() {
                     )
                   })}
                 </div>
+                {R.recvNote && (
+                  <div style={{ fontSize: 10.5, lineHeight: 1.5, color: 'var(--muted)', marginTop: 10 }}>{R.recvNote}</div>
+                )}
               </div>
             )
           })()}
