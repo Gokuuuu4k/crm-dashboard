@@ -646,7 +646,8 @@ type ComplaintData = {
 type RdData = {
   label: string
   total?: number; success: number; paid: number; pending?: number
-  weeks?: { label: string; success: number; paid: number }[]
+  paidUnknown?: number       // амжилттай боловч төлбөрийн мэдээлэл ирээгүй (W4)
+  weeks?: { label: string; success: number; paid: number; paidUnknown?: number }[]
   agents?: { n: string; success: number; paid: number }[]
   agentsLabel?: string
 }
@@ -657,13 +658,15 @@ const RD_NOV = {
     { label: '11.02 – 11.08', success: 3, paid: 3 },
     { label: '11.09 – 11.15', success: 5, paid: 4 },
     { label: '11.16 – 11.22', success: 1, paid: 1 },
+    // W4 — хэрэглэгчийн хүснэгтээс: 4 хүсэлт, 3 шийдсэн (бүгд төлсөн), 1 харилцагчийг хүлээж буй.
+    { label: '11.23 – 11.29', success: 3, paid: 3 },
   ],
   agents: [
-    { n: 'Zolbayr', success: 6, paid: 5 },
+    { n: 'Zolbayr', success: 9, paid: 8 },
     { n: 'Soyolzul.Ts', success: 2, paid: 2 },
     { n: 'Saranchimeg', success: 1, paid: 1 },
   ],
-  agentsLabel: '11.02 – 11.22 · 3 долоо хоног',
+  agentsLabel: '11.02 – 11.29 · 4 долоо хоног',
 }
 const RA: Agg = {
   uniq: 845, callTransferred: 20 as number | null, resolved: 1328, unresolved: 20, tkTransferred: 52,
@@ -2509,6 +2512,9 @@ const RU: Agg = {
     },
     note: '«7 хоногт залгасан» = тухайн дугаараас ирсэн дуудлага (0 = дуудлага бүртгэгдээгүй). Агуулгын ангиллыг тайлбараас гаргасан.',
   },
+  // РД W4 — хэрэглэгчийн хүснэгтээс: 4 хүсэлт, 3 шийдсэн (бүгд төлсөн), 1 харилцагчийг хүлээж буй (Хаан Маркет). Бүгдийг Ө.Золбаяр.
+  rd: { label: '11.23 – 11.29', total: 4, success: 3, paid: 3, pending: 1, agentsLabel: '11.23 – 11.29',
+    agents: [{ n: 'Zolbayr', success: 3, paid: 3 }] },
   recv: U_RECV,
   recvLabels: { unres: 'ШИЙДЭГДЭЭГҮЙ + ХҮЛЭЭЖ БУЙ', wait: 'ШИЛЖҮҮЛСЭН' },
   recvNote: 'Тикет бүртгэсэн ажилтнаар: ✗ = шийдэгдээгүй 21 + харилцагчийг хүлээж буй 28, ↗ = өөрөө шилжүүлсэн 81. Шилжүүлсэн тикетийг хүлээн авсан: У.Баасанжаргал 18 · Т.Бүжинлхам 15 · Э.Бат-Эрдэнэ 13 · Г.Дэлгэрэх 6 · Э.Баярсайхан 5 · Х.Цэнгүүн 5 · Д.Сумъяа 4 · И.Юмжирдулам 4 · П.Долгор, П.Халиунаа, Т.Өнөболд 3 · 6 хүн 2 · 11 хүн 1 · бүртгээгүй 20.',
@@ -2634,7 +2640,8 @@ const RM11: Agg = {
     note: 'Авсан = ярианы хугацаа > 0 · Амжилттай: W18–W19 = авсан ба 24ц дахин залгаагүй, W20 = шууд авсан + яриа бүртгэгдсэн шилжүүлэг, W21 = шууд авсан + холбогдсон шилжүүлэг (хугацааны багана байхгүй) · W20-ийн ажилтны өдрийн задаргаа зөвхөн нийт тоогоор · хүлээлт W18–W20-ийн дундаж',
   },
   // РД: "RD_solih_(11.16-11.22).pdf" — 9 бичлэг (хүлээж байсан Уран хас №8-ыг хэрэглэгчийн хүсэлтээр хасав; 11/23-нд шийдсэн №10 үлдсэн).
-  rd: { label: '11.02 – 11.22', total: 9, success: 9, paid: 8, ...RD_NOV },
+  // W4 (11.23–11.29): +4 бүртгэл, +3 амжилттай (3 төлсөн), +1 хүлээгдэж буй.
+  rd: { label: '11.02 – 11.29', total: 13, success: 12, paid: 11, pending: 1, ...RD_NOV },
 }
 const JUL_DAYS = DAILY_ALL.filter(r => r.d < '2026-08-01').map(r => r.d)
 const AUG_DAYS = DAILY_ALL.filter(r => r.d >= '2026-08-01' && r.d < '2026-09-01').map(r => r.d)
@@ -3045,6 +3052,11 @@ function ComplaintCard({ data, totalTickets }: { data: ComplaintData; totalTicke
   )
   const pct = (v: number) => total ? `${(v / total * 100).toFixed(1)}%` : '0%'
   const cu = data.cust
+  // Жагсаалтад зөвхөн анхаарах гомдол: 7 хоногт олон залгасан, шийдэгдээгүй (хүлээж буй / шилжүүлсэн), тэмдэглэлтэй. Залгасан тоогоор буурахаар.
+  const CALLS_HI = 10
+  const shown = list
+    .filter(c => c.calls >= CALLS_HI || c.st !== 'Шийдэгдсэн' || !!c.note)
+    .sort((a, b) => b.calls - a.calls || (a.d + a.t).localeCompare(b.d + b.t))
   return (
     <div className="card">
       <div className="card-h">
@@ -3088,7 +3100,7 @@ function ComplaintCard({ data, totalTickets }: { data: ComplaintData; totalTicke
 
       <details className="rd-grp" open>
         <summary>
-          <span className="rd-grp-l"><b>Гомдлын жагсаалт</b><i>{total} гомдол</i></span>
+          <span className="rd-grp-l"><b>Анхаарах гомдол</b><i>{shown.length} / {total} · олон залгасан (≥{CALLS_HI}), шийдэгдээгүй, тэмдэглэлтэй</i></span>
           <span className="rd-grp-r">
             <span style={{ color: C.teal }}>✓ {stCount('Шийдэгдсэн')}</span> · <span style={{ color: C.gold }}>⏳ {stCount('Хүлээж буй')}</span> · <span style={{ color: C.violet }}>↗ {stCount('Шилжүүлсэн')}</span>
           </span>
@@ -3097,7 +3109,7 @@ function ComplaintCard({ data, totalTickets }: { data: ComplaintData; totalTicke
           <table className="tbl rd-tbl">
             <thead><tr><th>№</th><th>Утас</th><th>Огноо</th><th style={{ textAlign: 'right' }}>7 хоногт залгасан</th><th>Агуулга</th><th>Төлөв</th><th>Оролцогч</th></tr></thead>
             <tbody>
-              {[...list].sort((a, b) => b.calls - a.calls || (a.d + a.t).localeCompare(b.d + b.t)).map((c, i) => {
+              {shown.map((c, i) => {
                 const col = ST_COL[c.st]
                 const rep = (phones.get(c.phone) ?? 0) > 1
                 return (
@@ -3538,14 +3550,253 @@ const CARE_ACQ_CONNECT: Partial<Record<CarePeriodKey, MbpConnectData>> = {
 // Pro программ: мөн PDF-ийн бүтээгдэхүүний задаргаа (9 харилцагч, 3 холбогдсон). Pro сунгалт — хэрэглэгчээс (10-р сар 100%).
 type OntimeProData = {
   pro: CareGroup
-  renewal: { month: string; pct: number }
+  // Сунгалт: ok/total өгвөл хувь нь тэндээс тооцогдоно; trial = туршилтын хоног дээр буй газар
+  renewal: { month: string; pct?: number; ok?: number; total?: number; trial?: number }
   target?: { goal: number; current: number }   // сунгалтын төлөвлөгөө (₮) — хэрэглэгчээс
 }
 const CARE_ACQ_ONTIME_PRO: Partial<Record<CarePeriodKey, OntimeProData>> = {
   'p2026-11-01': {
-    pro: { n: 'Pro программ', total: 9, reached: 3, note: 'шинэ харилцагчийн 4%' },
-    renewal: { month: '10-р сар', pct: 100 },
+    // «Care хандалт ба гэрээ – 2026.11.pdf» (11.01–11.30): Pro программ 17 гэрээ, 4 хандсан.
+    pro: { n: 'Pro программ', total: 17, reached: 4, note: 'ACTIVE 14 · TREATMENT_SUSPEND 3 · огт холбогдоогүй 13' },
+    // Хэрэглэгчээс: 11-р сарын 17 Pro гэрээнээс 13 амжилттай сунгагдсан, 1 газар туршилтын хоног дээр.
+    renewal: { month: '11-р сар', ok: 13, total: 17, trial: 1 },
   },
+}
+
+// ── ACQ — Care хандалт ба гэрээ (сарын нийт) ──
+// Эх сурвалж: «Care хандалт ба гэрээ – 2026.11.pdf» (CareCall экспорт 11.01–11.30; Pro 17 мөр, MBusiness Plus 405 мөр).
+// Гэрээ бүрт Care1–Care4 гэсэн 4 дуудлага төлөвлөгдөнө. Хандсан гэрээ = «Авсан дуудлага» ≥ 1.
+type CareMonthRow = { n: string; contracts: number; planned: number; answered: number; reached: number; warn?: boolean }
+type CareMonthData = {
+  range: string
+  total: CareMonthRow
+  products: CareMonthRow[]
+  split: { n: string; newC: number; newR: number; migC: number; migR: number }[]
+  status: { n: string; active: number; suspend: number; block: number }[]
+  takeaways: string[]
+}
+const CARE_ACQ_MONTH: Partial<Record<CarePeriodKey, CareMonthData>> = {
+  'p2026-11-01': {
+    range: '2026.11.01 – 11.30',
+    total: { n: 'НИЙТ', contracts: 422, planned: 1685, answered: 355, reached: 354 },
+    products: [
+      { n: 'P3 Mini', contracts: 224, planned: 896, answered: 195, reached: 195 },
+      { n: 'T3 Duo', contracts: 170, planned: 680, answered: 146, reached: 145 },
+      { n: 'P3 Mini + T3 Duo', contracts: 11, planned: 44, answered: 10, reached: 10 },
+      { n: 'Pro программ', contracts: 17, planned: 65, answered: 4, reached: 4, warn: true },
+    ],
+    split: [
+      { n: 'P3 Mini', newC: 184, newR: 156, migC: 40, migR: 39 },
+      { n: 'T3 Duo', newC: 123, newR: 107, migC: 47, migR: 38 },
+      { n: 'P3 Mini + T3 Duo', newC: 6, newR: 6, migC: 5, migR: 4 },
+    ],
+    status: [
+      { n: 'P3 Mini', active: 12, suspend: 211, block: 1 },
+      { n: 'T3 Duo', active: 10, suspend: 159, block: 1 },
+      { n: 'P3 Mini + T3 Duo', active: 1, suspend: 10, block: 0 },
+      { n: 'Pro программ', active: 14, suspend: 3, block: 0 },
+    ],
+    takeaways: [
+      'Pro программын хандалт 23.5% — 17 гэрээнээс ердөө 4-т нь Care дуудлагаар холбогдсон. MBusiness Plus-ийн бүтээгдэхүүнүүд 85%-иас дээш.',
+      '68 гэрээнд огт холбогдоогүй (P3 Mini 29 · T3 Duo 25 · Pro программ 13 · хосолсон 1) — дахин залгах жагсаалт болгох.',
+      '405 MBusiness Plus гэрээний 92 нь (23%) Pro программаас шилжсэн; шилжсэн P3 Mini-д хандалт хамгийн өндөр (97.5%).',
+      'Нийт гэрээний 90.8% (383) нь TREATMENT_SUSPEND төлөвтэй; ACTIVE 37, BLOCK 2.',
+    ],
+  },
+}
+
+function CareMonthSummary({ data }: { data: CareMonthData }) {
+  const t = data.total
+  const never = t.contracts - t.reached
+  return (
+    <div className="card" style={{ marginBottom: 15 }}>
+      <div className="card-h">
+        <div className="card-title"><span className="tdot" style={{ background: careCol.blue }} />Care хандалт ба гэрээ — сарын нийт</div>
+        <div style={{ fontSize: 11, color: careCol.muted }}>{data.range} · Pro программ + MBusiness Plus</div>
+      </div>
+      <div className="substrip" style={{ marginBottom: 8 }}>
+        <AcqStat label="Шинээр үүссэн гэрээ" value={fmt(t.contracts)} />
+        <AcqStat label="Төлөвлөсөн Care дуудлага" value={fmt(t.planned)} sub="Care1–Care4 · гэрээ бүрт 4" />
+        <AcqStat label="Авсан дуудлага" value={fmt(t.answered)} sub="харилцагч утсаа авсан" />
+        <AcqStat label="Хандалт" value={`${pct1(t.reached, t.contracts)}%`} sub={`Хандсан гэрээ: ${t.contracts}-аас ${t.reached}`} />
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10, marginBottom: 10 }}>
+        {data.products.map(p => {
+          const rate = p.reached / p.contracts * 100
+          const col = p.warn ? 'var(--coral, #e5484d)' : careCol.blue
+          const cell = (l: string, v: number) => (
+            <div><div style={{ fontSize: 10, color: careCol.muted, textTransform: 'uppercase', letterSpacing: 0.5 }}>{l}</div><div style={{ fontSize: 15, fontWeight: 700, color: careCol.ink }}>{fmt(v)}</div></div>
+          )
+          return (
+            <div key={p.n} style={{ border: `1px solid ${careCol.line}`, borderRadius: 12, padding: '10px 12px', background: p.warn ? tint('var(--coral, #e5484d)', 8) : careCol.card }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
+                <b style={{ fontSize: 12.5, color: careCol.ink }}>{p.n}</b>
+                <b style={{ fontSize: 14, color: col }}>{rate.toFixed(1)}%</b>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+                {cell('Гэрээ', p.contracts)}{cell('Төлөвл.', p.planned)}{cell('Авсан', p.answered)}{cell('Хандсан', p.reached)}
+              </div>
+              <div className="hbar-track" style={{ marginTop: 8, height: 5 }}><div className="hbar-fill" style={{ width: `${rate}%`, background: col }} /></div>
+            </div>
+          )
+        })}
+      </div>
+      <div style={{ fontSize: 11.5, color: careCol.muted }}>
+        Хандалт = «Авсан дуудлага» ≥ 1 бүхий гэрээ. <b style={{ color: 'var(--coral, #e5484d)' }}>{never}</b> гэрээнд Care дуудлагаар нэг ч удаа холбогдоогүй.
+      </div>
+    </div>
+  )
+}
+
+function AcqMbpMonth({ data }: { data: CareMonthData }) {
+  const CORAL = 'var(--coral, #e5484d)'
+  const rowsAll = [...data.products, data.total]
+  const never = data.products.map(p => ({ n: p.n, v: p.contracts - p.reached, warn: p.warn })).sort((a, b) => b.v - a.v)
+  const neverTot = never.reduce((s, r) => s + r.v, 0)
+  const neverMax = Math.max(...never.map(r => r.v), 1)
+  const sp = data.split.reduce((a, r) => ({ newC: a.newC + r.newC, newR: a.newR + r.newR, migC: a.migC + r.migC, migR: a.migR + r.migR }), { newC: 0, newR: 0, migC: 0, migR: 0 })
+  const st = data.status.reduce((a, r) => ({ active: a.active + r.active, suspend: a.suspend + r.suspend, block: a.block + r.block }), { active: 0, suspend: 0, block: 0 })
+  const stTot = st.active + st.suspend + st.block
+  const ST_COL = { active: careCol.teal, suspend: careCol.blue, block: CORAL }
+  const numTd = { textAlign: 'right' as const }
+  const totRow = { background: careCol.cardAlt, fontWeight: 700 }
+  return (
+    <div className="grid" style={{ gap: 15 }}>
+      <div className="card">
+        <div className="card-h">
+          <div className="card-title"><span className="tdot" style={{ background: careCol.blue }} />Бүтээгдэхүүнээр — Care хандалт</div>
+          <div style={{ fontSize: 11, color: careCol.muted }}>Хандсан гэрээ ÷ нийт гэрээ</div>
+        </div>
+        <div style={{ overflowX: 'auto' }}>
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th style={{ textAlign: 'left' }}>Бүтээгдэхүүн</th>
+                <th style={numTd}>Гэрээ</th><th style={numTd}>Төлөвлөсөн</th><th style={numTd}>Авсан</th><th style={numTd}>Хандсан гэрээ</th>
+                <th style={numTd}>Хандалт %</th><th className="barcell" />
+              </tr>
+            </thead>
+            <tbody>
+              {rowsAll.map(r => {
+                const isTot = r === data.total
+                const rate = r.reached / r.contracts * 100
+                const col = r.warn ? CORAL : careCol.blue
+                return (
+                  <tr key={r.n} style={isTot ? totRow : r.warn ? { background: tint(CORAL, 10) } : undefined}>
+                    <td className="name">{r.n}{!isTot && r.n !== 'Pro программ' ? <span style={{ color: careCol.muted, fontSize: 11 }}> · MBusiness Plus</span> : null}</td>
+                    <td style={numTd}>{fmt(r.contracts)}</td>
+                    <td style={numTd}>{fmt(r.planned)}</td>
+                    <td style={numTd}>{fmt(r.answered)}</td>
+                    <td style={numTd}>{fmt(r.reached)}</td>
+                    <td style={{ ...numTd, fontWeight: 700, color: isTot ? undefined : col }}>{rate.toFixed(1)}%</td>
+                    <td className="barcell">{!isTot && <div className="tbl-bar"><span style={{ width: `${rate}%`, background: col }} /></div>}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div style={{ fontSize: 11, color: careCol.muted, marginTop: 8 }}>
+          Төлөвлөсөн = «Нийт дуудлага», Авсан = «Авсан дуудлага». Олон бүтээгдэхүүнтэй гэрээг нэг удаа тоолж «P3 Mini + T3 Duo» бүлэгт оруулсан.
+          MBusiness Plus-ийн бүтээгдэхүүнүүд 85%-иас дээш; Pro программ дөрөвний нэгд ч хүрэхгүй байна.
+        </div>
+      </div>
+
+      <div className="two grid" style={{ gap: 15 }}>
+        <div className="card">
+          <div className="card-h">
+            <div className="card-title"><span className="tdot" style={{ background: careCol.teal }} />MBusiness Plus — шинэ болон Pro-с шилжсэн гэрээ</div>
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th />
+                  <th colSpan={3} style={{ textAlign: 'center', color: careCol.blue }}>Шинэ</th>
+                  <th colSpan={3} style={{ textAlign: 'center', color: C.gold }}>Pro-с шилжсэн</th>
+                </tr>
+                <tr>
+                  <th style={{ textAlign: 'left' }}>Бүтээгдэхүүн</th>
+                  <th style={numTd}>Гэрээ</th><th style={numTd}>Хандсан</th><th style={numTd}>%</th>
+                  <th style={numTd}>Гэрээ</th><th style={numTd}>Хандсан</th><th style={numTd}>%</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...data.split, { n: 'Нийт', ...sp }].map(r => (
+                  <tr key={r.n} style={r.n === 'Нийт' ? totRow : undefined}>
+                    <td className="name">{r.n}</td>
+                    <td style={numTd}>{r.newC}</td><td style={numTd}>{r.newR}</td>
+                    <td style={{ ...numTd, fontWeight: 700 }}>{pct1(r.newR, r.newC)}%</td>
+                    <td style={numTd}>{r.migC}</td><td style={numTd}>{r.migR}</td>
+                    <td style={{ ...numTd, fontWeight: 700 }}>{pct1(r.migR, r.migC)}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div style={{ fontSize: 11, color: careCol.muted, marginTop: 8 }}>
+            {sp.newC + sp.migC} MBusiness Plus гэрээний {sp.migC} нь ({Math.round(sp.migC / (sp.newC + sp.migC) * 100)}%) Pro программаас шилжсэн. Шилжсэн P3 Mini-д хандалт хамгийн өндөр (97.5%).
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-h">
+            <div className="card-title"><span className="tdot" style={{ background: CORAL }} />Огт холбогдоогүй гэрээ — {neverTot}</div>
+          </div>
+          {never.map(r => (
+            <div key={r.n} className="hbar">
+              <div className="hbar-top"><span className="n">{r.n}</span><span className="v">{r.v} · {pct1(r.v, neverTot)}%</span></div>
+              <div className="hbar-track"><div className="hbar-fill" style={{ width: `${r.v / neverMax * 100}%`, background: r.warn ? CORAL : careCol.muted2 }} /></div>
+            </div>
+          ))}
+          <div style={{ fontSize: 11, color: careCol.muted, marginTop: 8 }}>Care дуудлагаар нэг ч удаа холбогдоогүй гэрээ — дахин залгах жагсаалт болгож болно.</div>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-h">
+          <div className="card-title"><span className="tdot" style={{ background: careCol.violet }} />Гэрээний төлөв — одоогийн</div>
+          <div style={{ fontSize: 11, color: careCol.muted }}>{stTot} гэрээ</div>
+        </div>
+        <div style={{ display: 'flex', height: 22, borderRadius: 8, overflow: 'hidden', background: careCol.track }}>
+          {(['active', 'suspend', 'block'] as const).map(k => (
+            <div key={k} title={`${k} · ${st[k]}`} style={{ width: `${st[k] / stTot * 100}%`, background: ST_COL[k] }} />
+          ))}
+        </div>
+        <div className="legend" style={{ marginTop: 12 }}>
+          {([['active', 'ACTIVE'], ['suspend', 'TREATMENT_SUSPEND'], ['block', 'BLOCK']] as const).map(([k, l]) => (
+            <div key={k} className="lg">
+              <div className="lg-l"><span className="lg-mk" style={{ background: ST_COL[k] }} />{l}</div>
+              <div><span className="lg-v">{st[k]}</span><span className="lg-c">{pct1(st[k], stTot)}%</span></div>
+            </div>
+          ))}
+        </div>
+        <div style={{ overflowX: 'auto', marginTop: 10 }}>
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th style={{ textAlign: 'left' }}>Бүтээгдэхүүн</th>
+                <th style={numTd}>ACTIVE</th><th style={numTd}>TREATMENT_SUSPEND</th><th style={numTd}>BLOCK</th><th style={numTd}>Нийт</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...data.status, { n: 'НИЙТ', ...st }].map(r => (
+                <tr key={r.n} style={r.n === 'НИЙТ' ? totRow : undefined}>
+                  <td className="name">{r.n}</td>
+                  <td style={numTd}>{r.active}</td><td style={numTd}>{r.suspend}</td><td style={numTd}>{r.block}</td>
+                  <td style={{ ...numTd, fontWeight: 700 }}>{r.active + r.suspend + r.block}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div style={{ fontSize: 11, color: careCol.muted, marginTop: 8 }}>
+          Нийт гэрээний {pct1(st.suspend, stTot)}% ({st.suspend}) нь TREATMENT_SUSPEND төлөвтэй. Pro программын 17 гэрээнээс 14 нь ACTIVE.
+        </div>
+      </div>
+
+      <CareTakeaways items={data.takeaways} />
+    </div>
+  )
 }
 
 const pct1 = (a: number, b: number) => (b ? a / b * 100 : 0).toFixed(1)
@@ -3553,12 +3804,17 @@ const pct1 = (a: number, b: number) => (b ? a / b * 100 : 0).toFixed(1)
 function AcqOntimePro({ data }: { data: OntimeProData }) {
   const { pro, renewal, target } = data
   const tPct = target ? target.current / target.goal * 100 : 0
+  const rnPct = renewal.ok != null && renewal.total ? renewal.ok / renewal.total * 100 : (renewal.pct ?? 0)
+  const rnPctTxt = `${Math.round(rnPct)}`
   return (
     <div className="grid" style={{ gap: 15 }}>
       <div className="substrip">
         <AcqStat label="Pro программ" value={pro.total} sub="шинэ харилцагч" />
         <AcqStat label="Холбогдсон" value={`${pro.reached}/${pro.total}`} sub={`${pct1(pro.reached, pro.total)}% холболтын амжилт`} />
-        <AcqStat label={`Pro сунгалт · ${renewal.month}`} value={`${renewal.pct}%`} sub="сунгалтын гүйцэтгэл" />
+        <AcqStat label={`Pro сунгалт · ${renewal.month}`} value={`${rnPctTxt}%`}
+          sub={renewal.ok != null
+            ? `${renewal.total}-аас ${renewal.ok} амжилттай сунгагдсан${renewal.trial ? ` · ${renewal.trial} газар туршилтын хоног дээр` : ''}`
+            : 'сунгалтын гүйцэтгэл'} />
         {target && (
           <AcqStat label="Сунгалт · Target-ийн гүйцэтгэл" value={`${tPct.toFixed(1)}%`}
             sub={`${fmt(target.current)}₮ / ${fmt(target.goal)}₮`} />
@@ -3571,7 +3827,7 @@ function AcqOntimePro({ data }: { data: OntimeProData }) {
           </div>
           <CareRateRows rows={[pro]} />
           <div style={{ fontSize: 11, color: careCol.muted, marginTop: 8 }}>
-            Бусад бүтээгдэхүүн 67–74% байхад Pro программын харилцагчидтай холбогдох амжилт бага — анхаарах.
+            11-р сарын нийтээр (11.01–11.30) MBusiness Plus-ийн бүтээгдэхүүнүүд 85%-иас дээш байхад Pro программын хандалт 23.5% — дөрөвний нэгд ч хүрэхгүй, анхаарах.
           </div>
         </div>
         <div className="card">
@@ -3579,9 +3835,30 @@ function AcqOntimePro({ data }: { data: OntimeProData }) {
             <div className="card-title"><span className="tdot" style={{ background: careCol.teal }} />Pro сунгалт — {renewal.month}</div>
           </div>
           <div className="hbar">
-            <div className="hbar-top"><span className="n">Сунгалтын гүйцэтгэл</span><span className="v" style={{ color: careCol.teal }}>{renewal.pct}%</span></div>
-            <div className="hbar-track"><div className="hbar-fill" style={{ width: `${Math.min(renewal.pct, 100)}%`, background: careCol.teal }} /></div>
+            <div className="hbar-top">
+              <span className="n">Сунгалтын гүйцэтгэл{renewal.ok != null ? ` · ${renewal.ok}/${renewal.total}` : ''}</span>
+              <span className="v" style={{ color: careCol.teal }}>{rnPctTxt}%</span>
+            </div>
+            <div className="hbar-track"><div className="hbar-fill" style={{ width: `${Math.min(rnPct, 100)}%`, background: careCol.teal }} /></div>
           </div>
+          {renewal.ok != null && renewal.total != null && (
+            <div style={{ marginTop: 10 }}>
+              <div className="tk-row">
+                <div className="tk-l"><span className="tk-mk" style={{ background: careCol.teal }} />Амжилттай сунгагдсан</div>
+                <div className="tk-v">{renewal.ok}</div>
+              </div>
+              {!!renewal.trial && (
+                <div className="tk-row">
+                  <div className="tk-l"><span className="tk-mk" style={{ background: C.gold }} />Туршилтын хоног дээр</div>
+                  <div className="tk-v">{renewal.trial}</div>
+                </div>
+              )}
+              <div className="tk-row">
+                <div className="tk-l"><span className="tk-mk" style={{ background: careCol.muted2 }} />Нийт Pro гэрээ</div>
+                <div className="tk-v">{renewal.total}</div>
+              </div>
+            </div>
+          )}
           {target && (
             <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px dashed ${careCol.line}` }}>
               <div className="tk-row">
@@ -3717,6 +3994,8 @@ type InactiveUsageData = {
   reasons: { n: string; count: number; fixable?: boolean }[]
   reasonNote: string
   takeaways: string[]
+  // «Care хандалт ба гэрээ – 2026.11-asuudal.pdf» — MBusiness Plus хандсан гэрээний Care тэмдэглэлийн ангилал
+  careTopics?: { range: string; base: number; items: { n: string; c: number; risk?: boolean }[] }
 }
 const CARE_INACTIVE_USAGE: Partial<Record<CarePeriodKey, InactiveUsageData>> = {
   'p2026-11-01': {
@@ -3745,6 +4024,23 @@ const CARE_INACTIVE_USAGE: Partial<Record<CarePeriodKey, InactiveUsageData>> = {
       'Ашиглалтгүй 142 харилцагчийн 85%-тай холбогдсон; 9-р сарын мэдээлэлтэй 124 харилцагч дараагийн ээлжинд.',
       'Гэмтэл ба сургалт дутмаг (21%) — техникч илгээх, онлайн сургалтад урих.',
     ],
+    careTopics: {
+      range: '2026.11.01 – 11.30',
+      base: 350,
+      items: [
+        { n: 'Хэвийн ашиглаж байна, асуух зүйлгүй', c: 163 },
+        { n: 'Төлбөр, урамшуулал, сарын циклийн мэдээлэл', c: 146 },
+        { n: 'Бараа бүртгэл, үлдэгдэл, бараа хуулалт', c: 63 },
+        { n: 'Ашиглаж эхлээгүй (нээгээгүй, аваагүй)', c: 53, risk: true },
+        { n: 'Сургалт, заавар', c: 47 },
+        { n: 'Техникийн асуудал (карт, гацалт, сүлжээ)', c: 37, risk: true },
+        { n: 'Менежер вэб, хэрэглэгчийн эрх, тохиргоо', c: 26 },
+        { n: 'Кассын үйлдэл (хувааж төлөх, хөнгөлөлт)', c: 24 },
+        { n: 'Баримт, е-баримт, НӨАТ', c: 22 },
+        { n: 'Пос нэгтгэл, гүйлгээ, данс', c: 21 },
+        { n: 'Посын шимтгэл, cashback', c: 21 },
+      ],
+    },
   },
 }
 
@@ -3807,6 +4103,38 @@ function InactiveUsageView({ data }: { data: InactiveUsageData }) {
         </div>
       </div>
 
+      {data.careTopics && (() => {
+        const ct = data.careTopics
+        const ctMax = Math.max(...ct.items.map(i => i.c), 1)
+        let rank = 0
+        return (
+          <div className="card">
+            <div className="card-h">
+              <div className="card-title"><span className="tdot" style={{ background: careCol.blue }} />Care хандалтын топ 10 төрөл</div>
+              <div style={{ fontSize: 11, color: careCol.muted }}>MBusiness Plus · хандсан {ct.base} гэрээ · {ct.range}</div>
+            </div>
+            {ct.items.map((it, i) => {
+              if (i === 0 || it.c !== ct.items[i - 1].c) rank = i + 1
+              const col = it.risk ? FIX : careCol.blue
+              return (
+                <div key={it.n} className="hbar">
+                  <div className="hbar-top">
+                    <span className="n"><b style={{ color: col, display: 'inline-block', minWidth: 22 }}>{rank}</b>{it.n}</span>
+                    <span className="v">{it.c} · {pct1(it.c, ct.base)}%</span>
+                  </div>
+                  <div className="hbar-track"><div className="hbar-fill" style={{ width: `${it.c / ctMax * 100}%`, background: col }} /></div>
+                </div>
+              )
+            })}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 11.5, color: careCol.muted, marginTop: 8 }}>
+              <span><span className="lg-mk" style={{ background: careCol.blue, display: 'inline-block', marginRight: 6 }} />мэдээлэл, заавар</span>
+              <span><span className="lg-mk" style={{ background: FIX, display: 'inline-block', marginRight: 6 }} />асуудал, эрсдэл</span>
+              <span>Нэг гэрээ хэд хэдэн төрөлд орж болно; Care тэмдэглэлийг түлхүүр үгээр ангилсан.</span>
+            </div>
+          </div>
+        )
+      })()}
+
       <CareTakeaways items={data.takeaways} start={1} />
     </div>
   )
@@ -3824,9 +4152,11 @@ function AcqSection({ period }: { period: CarePeriodKey }) {
   const data = CARE_ACQ_DATA[period]
   const connect = CARE_ACQ_CONNECT[period]
   const ontimePro = CARE_ACQ_ONTIME_PRO[period]
+  const month = CARE_ACQ_MONTH[period]
   const [sub, setSub] = useState<AcqSubKey>(data || ontimePro ? 'ontime' : connect ? 'mbp' : 'ontime')
   return (
     <div>
+      {month && <CareMonthSummary data={month} />}
       <div className="subnav-row">
         <div className="subnav" style={{ marginBottom: 15 }}>
           {ACQ_SUB.map(s => (
@@ -3838,6 +4168,19 @@ function AcqSection({ period }: { period: CarePeriodKey }) {
       </div>
       {sub === 'mpos' ? (
         <SubDataPending label="Mpos" />
+      ) : sub === 'mbp' && month ? (
+        <>
+          <AcqMbpMonth data={month} />
+          {connect && (
+            <details className="rd-grp" style={{ marginTop: 15 }}>
+              <summary>
+                <span className="rd-grp-l"><b>11.01 – 11.17 завсрын тайлан</b><i>долоо хоногоор холболт, харилцагчдын топ 10 асуулт</i></span>
+                <span className="rd-grp-r">{connect.reached}/{connect.total} холбогдсон</span>
+              </summary>
+              <div style={{ paddingTop: 10 }}><AcqMbpConnect data={connect} /></div>
+            </details>
+          )}
+        </>
       ) : sub === 'mbp' && connect ? (
         <AcqMbpConnect data={connect} />
       ) : sub === 'ontime' && ontimePro ? (
@@ -4422,8 +4765,282 @@ function ReturnReasonCard({ group, color }: { group: ReturnReasonGroup; color: s
   )
 }
 
-function ReturnSection() {
+// ── RETURN › M Business Plus — Хураах бүртгэл (2026.03 – 2026.11) ──
+// Эх сурвалж: «Хураах бүртгэл – 2026.pdf» (2026_MBusiness Plus_Return list, «Хураах бүртгэл» хуудас, 2026.12.01-ний байдлаар).
+// Хураасан = «Хураасан эсэх» Тийм эсвэл хураасан огноотой; бусад нь хүлээгдэж буй. Сарыг «Холбогдсон огноо»-оор.
+type CollectPair = { n: string; c: number; p: number }   // c = хураасан, p = хүлээгдэж буй
+type MbpCollectData = {
+  asOf: string; range: string
+  total: number; collected: number; pending: number; pendingRecent: number
+  note: string
+  months: CollectPair[]
+  monthNote: string
+  districts: CollectPair[]
+  districtNote: string
+  reasons: CollectPair[]
+  matrixCols: string[]
+  matrix: { n: string; v: number[] }[]
+  takeaways: { v: string; t: string; d: string }[]
+  method: string[]
+}
+const MBP_COLLECT: Partial<Record<CarePeriodKey, MbpCollectData>> = {
+  'p2026-11-01': {
+    asOf: '2026.12.01-ний байдлаар', range: '2026.03 – 2026.11',
+    total: 257, collected: 117, pending: 138, pendingRecent: 120,
+    note: 'Үлдсэн 2 гэрээ: 1-ийг цааш ашиглуулсан, 1-ийг сольсон. Хүлээгдэж буй 138-аас 11 нь зээлтэй.',
+    months: [
+      { n: '3-р сар', c: 2, p: 0 }, { n: '4-р сар', c: 22, p: 0 }, { n: '5-р сар', c: 23, p: 1 },
+      { n: '6-р сар', c: 16, p: 3 }, { n: '7-р сар', c: 13, p: 4 }, { n: '8-р сар', c: 6, p: 20 },
+      { n: '9-р сар', c: 7, p: 20 }, { n: '10-р сар', c: 10, p: 44 }, { n: '11-р сар', c: 2, p: 36 },
+      { n: 'Огноогүй', c: 15, p: 10 },
+    ],
+    monthNote: 'Сард хураасан: 4–7-р сард 16–24, 8–11-р сард 2–6.',
+    districts: [
+      { n: 'Хан-Уул', c: 19, p: 32 }, { n: 'Баянзүрх', c: 38, p: 10 }, { n: 'Сонгинохайрхан', c: 15, p: 27 },
+      { n: 'Орон нутаг', c: 5, p: 24 }, { n: 'Баянгол', c: 15, p: 13 }, { n: 'Чингэлтэй', c: 14, p: 12 },
+      { n: 'Сүхбаатар', c: 8, p: 13 }, { n: 'Налайх', c: 3, p: 2 }, { n: 'Багануур', c: 0, p: 2 },
+      { n: 'Тодорхойгүй', c: 0, p: 3 },
+    ],
+    districtNote: 'Хан-Уул, Сонгинохайрхан, орон нутагт хүлээгдэж буй 83 (60%).',
+    reasons: [
+      { n: 'Хувийн шалтгаан', c: 29, p: 19 },
+      { n: 'Хэрэгцээнд нийцэхгүй, ашиглахад хэцүү', c: 9, p: 36 },
+      { n: 'Бизнес зогссон, дэлгүүр хаасан/зарсан', c: 17, p: 20 },
+      { n: 'Программ хөгжүүлэлт муу, систем', c: 23, p: 14 },
+      { n: 'Үнэтэй, төлбөр өндөр', c: 14, p: 18 },
+      { n: 'Зээл гараагүй', c: 11, p: 11 },
+      { n: 'Төхөөрөмжийн асуудал (цэнэг, батерей)', c: 10, p: 10 },
+      { n: 'Өөр төхөөрөмж хүссэн (Mini↔Duo, энгийн пос)', c: 0, p: 19 },
+      { n: 'Борлуулагчаас буруу мэдээлэл авсан', c: 2, p: 8 },
+      { n: 'Сүлжээ муу', c: 2, p: 4 },
+      { n: 'Гомдол', c: 3, p: 3 },
+    ],
+    matrixCols: ['Хувийн', 'Нийцэхгүй', 'Бизнес', 'Хөгжүүлэлт', 'Үнэ', 'Зээл', 'Төхөөрөмж', 'Өөр төх.'],
+    matrix: [
+      { n: 'Хан-Уул', v: [8, 13, 7, 10, 10, 3, 7, 5] },
+      { n: 'Баянзүрх', v: [8, 2, 10, 11, 6, 5, 1, 3] },
+      { n: 'Сонгинохайрхан', v: [11, 6, 8, 8, 4, 2, 2, 2] },
+      { n: 'Орон нутаг', v: [4, 6, 5, 0, 5, 5, 2, 2] },
+      { n: 'Баянгол', v: [5, 4, 2, 2, 2, 4, 3, 2] },
+      { n: 'Чингэлтэй', v: [5, 5, 7, 3, 3, 3, 2, 3] },
+      { n: 'Сүхбаатар', v: [6, 7, 0, 2, 2, 0, 1, 1] },
+      { n: 'Налайх', v: [1, 1, 0, 1, 0, 0, 2, 0] },
+    ],
+    takeaways: [
+      { v: '120', t: '8–11-р сард бүртгэгдээд хураагдаагүй', d: 'Сард хураах тоо 4–7-р сард 16–24 байснаа 8-р сараас 2–6 болж буурсан.' },
+      { v: '83', t: 'Хан-Уул, Сонгинохайрхан, орон нутаг', d: 'Хүлээгдэж буй 138-ын 60% эдгээрт байна. Орон нутагт 29-өөс 5-ыг л хураасан.' },
+      { v: '36', t: 'Хэрэгцээнд нийцэхгүй, хүлээгдэж буй', d: 'Сүүлийн саруудын гол шалтгаан; эрт үед хөгжүүлэлт, хувийн шалтгаан голлож байсан.' },
+      { v: '19 + 10', t: 'Солилт ба борлуулалтын мэдээлэл', d: '19 нь өөр төхөөрөмж хүссэн (нэг ч хураагдаагүй), 10 нь борлуулагчаас буруу мэдээлэл авсан.' },
+    ],
+    method: [
+      'Эх сурвалж: 2026_MBusiness Plus_Return list, «Хураах бүртгэл» хуудас, 2026.12.01-ний байдлаар; 257 гэрээ.',
+      'Хураасан = «Хураасан эсэх» Тийм, эсвэл хураасан огноо бөглөгдсөн; бусад нь хүлээгдэж буй.',
+      'Сарыг «Холбогдсон огноо»-оор тооцсон; 25 мөр огноогүй, 1 мөрөнд 2025 он бичигдсэн (бичлэгийн алдаа байж магадгүй).',
+      'Дүүргийн нэрийн бичлэгийг нэгтгэсэн; аймгуудыг «Орон нутаг» болгосон.',
+      'Шалтгааныг түлхүүр үгээр ангилсан тул ойролцоо; нэг гэрээ хэд хэдэн шалтгаантай байж болно.',
+    ],
+  },
+}
+
+const COLLECT_C = careCol.blue
+const COLLECT_P = '#e07b24'
+
+function CollectLegend({ note }: { note?: string }) {
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 11.5, color: careCol.muted, marginTop: 10 }}>
+      <span><span className="lg-mk" style={{ background: COLLECT_C, display: 'inline-block', marginRight: 6 }} />Хураасан</span>
+      <span><span className="lg-mk" style={{ background: COLLECT_P, display: 'inline-block', marginRight: 6 }} />Хүлээгдэж буй</span>
+      {note && <span>{note}</span>}
+    </div>
+  )
+}
+
+function CollectStackRows({ rows }: { rows: CollectPair[] }) {
+  const max = Math.max(...rows.map(r => r.c + r.p), 1)
+  return (
+    <>
+      {rows.map(r => (
+        <div key={r.n} className="hbar">
+          <div className="hbar-top">
+            <span className="n">{r.n}</span>
+            <span className="v">{r.c + r.p} · <span style={{ color: COLLECT_C }}>{r.c}</span> / <span style={{ color: COLLECT_P }}>{r.p}</span></span>
+          </div>
+          <div className="hbar-track" style={{ display: 'flex' }}>
+            <div style={{ width: `${r.c / max * 100}%`, background: COLLECT_C, height: '100%' }} />
+            <div style={{ width: `${r.p / max * 100}%`, background: COLLECT_P, height: '100%' }} />
+          </div>
+        </div>
+      ))}
+    </>
+  )
+}
+
+function MbpCollectView({ data }: { data: MbpCollectData }) {
+  const mMax = Math.max(...data.months.map(m => m.c + m.p), 1)
+  const H = 170
+  return (
+    <div className="grid" style={{ gap: 15 }}>
+      <div className="card">
+        <div className="card-h">
+          <div className="card-title"><span className="tdot" style={{ background: COLLECT_P }} />Хураах бүртгэл — MBusiness Plus</div>
+          <div style={{ fontSize: 11, color: careCol.muted }}>{data.range} · {data.asOf}</div>
+        </div>
+        <div className="substrip" style={{ marginBottom: 8 }}>
+          <AcqStat label="Хураах бүртгэлд орсон" value={data.total} sub="гэрээ" />
+          <AcqStat label="Хураасан" value={data.collected} sub={`${pct1(data.collected, data.total)}%`} />
+          <AcqStat label="Хүлээгдэж буй" value={data.pending} sub={`${pct1(data.pending, data.total)}%`} />
+          <AcqStat label="Хүлээгдэж буй · 8–11-р сар" value={data.pendingRecent} sub="тэр саруудад бүртгэгдсэн" />
+        </div>
+        <div style={{ fontSize: 11.5, color: careCol.muted }}>{data.note}</div>
+      </div>
+
+      <div className="card">
+        <div className="card-h">
+          <div className="card-title"><span className="tdot" style={{ background: COLLECT_C }} />Хураах хүсэлт бүртгэгдсэн сараар</div>
+        </div>
+        <div style={{ overflowX: 'auto' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, minWidth: 560, paddingTop: 8 }}>
+            {data.months.map(m => {
+              const t = m.c + m.p
+              return (
+                <div key={m.n} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: careCol.ink, marginBottom: 4 }}>{t}</div>
+                  <div style={{ width: '70%', height: H * t / mMax, display: 'flex', flexDirection: 'column', borderRadius: '5px 5px 0 0', overflow: 'hidden' }}>
+                    <div style={{ flex: m.p, background: COLLECT_P }} />
+                    <div style={{ flex: m.c, background: COLLECT_C }} />
+                  </div>
+                  <div style={{ width: '100%', borderTop: `1px solid ${careCol.line}`, marginTop: 0 }} />
+                  <div style={{ fontSize: 11.5, fontWeight: 600, color: careCol.ink, marginTop: 6, whiteSpace: 'nowrap' }}>{m.n}</div>
+                  <div style={{ fontSize: 11, fontWeight: 700 }}>
+                    <span style={{ color: COLLECT_C }}>{m.c}</span> · <span style={{ color: COLLECT_P }}>{m.p}</span>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+        <CollectLegend note={data.monthNote} />
+      </div>
+
+      <div className="grid" style={{ gap: 15, gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))' }}>
+        <div className="card">
+          <div className="card-h">
+            <div className="card-title"><span className="tdot" style={{ background: COLLECT_C }} />Дүүрэг бүрээр</div>
+            <div style={{ fontSize: 11, color: careCol.muted }}>нийт · хураасан / хүлээгдэж буй</div>
+          </div>
+          <CollectStackRows rows={data.districts} />
+          <CollectLegend note={data.districtNote} />
+        </div>
+        <div className="card">
+          <div className="card-h">
+            <div className="card-title"><span className="tdot" style={{ background: COLLECT_P }} />Буцааж байгаа гол шалтгаанууд</div>
+            <div style={{ fontSize: 11, color: careCol.muted }}>нийт · хураасан / хүлээгдэж буй</div>
+          </div>
+          <CollectStackRows rows={data.reasons} />
+          <CollectLegend note="Нэг гэрээ хэд хэдэн шалтгаантай байж болно." />
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-h">
+          <div className="card-title"><span className="tdot" style={{ background: careCol.violet }} />Дүүрэг ба шалтгаан</div>
+          <div style={{ fontSize: 11, color: careCol.muted }}>гэрээний тоо</div>
+        </div>
+        <div style={{ overflowX: 'auto' }}>
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th style={{ textAlign: 'left' }}>Дүүрэг</th>
+                {data.matrixCols.map(c => <th key={c} style={{ textAlign: 'right' }}>{c}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {data.matrix.map(r => {
+                const mx = Math.max(...r.v)
+                return (
+                  <tr key={r.n}>
+                    <td className="name">{r.n}</td>
+                    {r.v.map((v, i) => (
+                      <td key={i} style={{ textAlign: 'right', color: v === mx && mx > 0 ? COLLECT_P : undefined, fontWeight: v === mx && mx > 0 ? 700 : undefined }}>{v}</td>
+                    ))}
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div style={{ fontSize: 11, color: careCol.muted, marginTop: 8 }}>
+          Улбар шар тоо = тухайн дүүргийн хамгийн түгээмэл шалтгаан. «Өөр төх.» = өөр төрлийн төхөөрөмж хүссэн.
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-h">
+          <div className="card-title"><span className="tdot" style={{ background: C.gold }} />Анхаарах зүйлс</div>
+        </div>
+        <div className="grid" style={{ gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
+          {data.takeaways.map(t => (
+            <div key={t.t} style={{ border: `1px solid ${careCol.line}`, borderRadius: 12, padding: '12px 14px', background: careCol.cardAlt }}>
+              <div style={{ fontSize: 24, fontWeight: 800, color: COLLECT_P }}>{t.v}</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: careCol.ink, margin: '4px 0' }}>{t.t}</div>
+              <div style={{ fontSize: 11.5, color: careCol.muted }}>{t.d}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+    </div>
+  )
+}
+
+// RETURN › Ontime — Pro программын гэрээний одоогийн төлөв («Care хандалт ба гэрээ – 2026.11.pdf», Гэрээний төлөв хүснэгт)
+function ReturnOntimeStatus({ data }: { data: CareMonthData }) {
+  const pro = data.status.find(s => s.n === 'Pro программ')
+  if (!pro) return <SubDataPending label="Ontime" />
+  const tot = pro.active + pro.suspend + pro.block
+  const parts = [
+    { n: 'TREATMENT_SUSPEND', v: pro.suspend, c: 'var(--coral, #e5484d)' },
+    { n: 'ACTIVE', v: pro.active, c: careCol.teal },
+    { n: 'BLOCK', v: pro.block, c: careCol.muted2 },
+  ]
+  return (
+    <div className="grid" style={{ gap: 15 }}>
+      <div className="substrip" style={{ marginBottom: 0 }}>
+        <AcqStat label="Pro программ · гэрээ" value={tot} sub={`${data.range}`} />
+        <AcqStat label="TREATMENT_SUSPEND" value={`${pro.suspend}/${tot}`} sub={`${pct1(pro.suspend, tot)}% · Pro программ`} />
+        <AcqStat label="ACTIVE" value={pro.active} sub={`${pct1(pro.active, tot)}%`} />
+        <AcqStat label="BLOCK" value={pro.block} />
+      </div>
+      <div className="card">
+        <div className="card-h">
+          <div className="card-title"><span className="tdot" style={{ background: 'var(--coral, #e5484d)' }} />Pro программ — гэрээний одоогийн төлөв</div>
+          <div style={{ fontSize: 11, color: careCol.muted }}>{tot} гэрээ</div>
+        </div>
+        <div style={{ display: 'flex', height: 22, borderRadius: 8, overflow: 'hidden', background: careCol.track }}>
+          {parts.filter(p => p.v > 0).map(p => (
+            <div key={p.n} title={`${p.n} · ${p.v}`} style={{ width: `${p.v / tot * 100}%`, background: p.c }} />
+          ))}
+        </div>
+        <div className="legend" style={{ marginTop: 12 }}>
+          {parts.map(p => (
+            <div key={p.n} className="lg">
+              <div className="lg-l"><span className="lg-mk" style={{ background: p.c }} />{p.n}</div>
+              <div><span className="lg-v">{p.v}</span><span className="lg-c">{pct1(p.v, tot)}%</span></div>
+            </div>
+          ))}
+        </div>
+        <div style={{ fontSize: 11.5, color: careCol.muted, marginTop: 10 }}>
+          Pro программын {tot} гэрээнээс {pro.suspend} нь TREATMENT_SUSPEND, {pro.active} нь ACTIVE төлөвтэй.
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ReturnSection({ period }: { period: CarePeriodKey }) {
   const [sub, setSub] = useState<AcqSubKey>('ontime')
+  const month = CARE_ACQ_MONTH[period]
+  const collect = MBP_COLLECT[period]
   return (
     <div>
       <div className="subnav-row">
@@ -4436,14 +5053,25 @@ function ReturnSection() {
         </div>
       </div>
       {sub === 'ontime' ? (
-        <SubDataPending label="Ontime" />
+        month ? <ReturnOntimeStatus data={month} /> : <SubDataPending label="Ontime" />
       ) : (
         <>
-          {sub === 'mbp' && (
+          {sub === 'mbp' && (collect ? (
+            <>
+              <MbpCollectView data={collect} />
+              <details className="rd-grp" style={{ marginTop: 15 }}>
+                <summary>
+                  <span className="rd-grp-l"><b>Буцаалтын шалтгаан — өмнөх тайлан</b><i>{MBP_RETURN_REASONS.asOf}</i></span>
+                  <span className="rd-grp-r">{MBP_RETURN_REASONS.total} гэрээ</span>
+                </summary>
+                <div style={{ paddingTop: 10 }}><ReturnReasonCard group={MBP_RETURN_REASONS} color={careCol.violet} /></div>
+              </details>
+            </>
+          ) : (
             <div style={{ marginBottom: 15 }}>
               <ReturnReasonCard group={MBP_RETURN_REASONS} color={careCol.violet} />
             </div>
-          )}
+          ))}
           {sub === 'mpos' && (
             <div className="grid" style={{ gap: 15, marginBottom: 15, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
               <MposReasonCard group={MPOS_RETURN_REASONS[0]} color={careCol.teal} />
@@ -4490,9 +5118,9 @@ const RETENTION_DATA: RetentionData = {
   ],
 }
 
-// Сунгалтын Target — хугацаа тус бүрээр (₮). 11.01–11.17 — хэрэглэгчээс.
+// Сунгалтын Target — хугацаа тус бүрээр (₮). 11-р сар (11.01–11.30) — хэрэглэгчээс.
 const RETENTION_TARGET: Record<CarePeriodKey, { goal: number; current: number }> = {
-  'p2026-11-01': { goal: 169_700_000, current: 99_640_560 },
+  'p2026-11-01': { goal: 169_700_000, current: 127_132_560 },
   'p2026-09-15': { goal: RETENTION_DATA.totalTarget, current: RETENTION_DATA.currentTarget },
 }
 
@@ -4552,17 +5180,18 @@ function RetentionSection({ period }: { period: CarePeriodKey }) {
 }
 
 // ── RD — "РД солиулсан" тайлан (Call / Care-тэй адил тусдаа хуудас) ─────────────
-type RdPeriodKey = 'M11' | 'W18' | 'W19' | 'W20'
+type RdPeriodKey = 'M11' | 'W18' | 'W19' | 'W20' | 'W21'
 const RD_PERIODS: { key: RdPeriodKey; label: string; sub: string }[] = [
-  { key: 'M11', label: '11-р сар', sub: '2026.11.02 – 11.22' },
+  { key: 'M11', label: '11-р сар', sub: '2026.11.02 – 11.29' },
   // RD-ийн өөрийн дугаарлалт: W1 = Call-ын W18, W2 = W19
   { key: 'W18', label: 'W1', sub: '2026.11.02 – 11.08' },
   { key: 'W19', label: 'W2', sub: '2026.11.09 – 11.15' },
   { key: 'W20', label: 'W3', sub: '2026.11.16 – 11.22' },
+  { key: 'W21', label: 'W4', sub: '2026.11.23 – 11.29' },
 ]
 
 // Дэлгэрэнгүй жагсаалт — "RD_solih_7honogoor1.pdf" (хуудас 1–3 мөр мөрөөрөө таарна). paid: null = хүлээгдэж буй.
-type RdRecord = { no: number; shop: string; phone: string; oldRd: string; newRd: string; solved: string | null; agent: string | null; product: string; paid: boolean | null }
+type RdRecord = { no: number; shop: string; phone: string; oldRd: string; newRd: string; solved: string | null; agent: string | null; product: string; paid: boolean | null; note?: string }
 const RD_RECORDS: RdRecord[] = [
   { no: 1, shop: 'Мишиг',                     phone: '88948000', oldRd: 'ВЮ87020425', newRd: '3152103',    solved: '2026-11-12 16:56', agent: 'Soyolzul.Ts', product: 'Pro', paid: true },
   { no: 2, shop: 'Уужим супермаркет',         phone: '88650004', oldRd: 'КД97122504', newRd: '3952436',    solved: '2026-11-12 19:02', agent: 'Soyolzul.Ts', product: 'Pro', paid: true },
@@ -4574,12 +5203,20 @@ const RD_RECORDS: RdRecord[] = [
   { no: 9, shop: 'Зүрх мартахгүй',            phone: '91069095', oldRd: 'АМ91072700', newRd: 'ФБ91120910', solved: '2026-11-02 15:05', agent: 'Zolbayr',     product: 'Pro', paid: true },
   // №10 — W3 тайлангаас (шинэ РД нь №6-тай ижил — PDF-д байгаагаар).
   { no: 10, shop: 'Уран хас',                 phone: '99100561', oldRd: 'ФМ85111539', newRd: '4370449',    solved: '2026-11-23',       agent: 'Zolbayr',     product: 'Pro', paid: true },
+  // W4 (11.23–11.29) — хэрэглэгчийн хүснэгтээс (ажилтан: Ө.Золбаяр).
+  { no: 11, shop: 'Хаан Маркет',              phone: '98083333', oldRd: 'СЮ94021905', newRd: '2611775',    solved: null,               agent: 'Zolbayr',     product: 'Pro', paid: true,
+    note: '11/24-нд программын хугацаа дуусаад сунгалт хийгээгүй байсан.' },
+  { no: 12, shop: 'Judy doll and color key',  phone: '99067566', oldRd: 'НШ85091661', newRd: 'НШ89090762', solved: '2026-11-25',       agent: 'Zolbayr',     product: 'Pro', paid: true },
+  { no: 13, shop: 'FAMELY',                   phone: '88009387', oldRd: 'ШБ62072364', newRd: 'НЮ79011568', solved: '2026-11-27',       agent: 'Zolbayr',     product: 'Pro', paid: true },
+  { no: 14, shop: 'TU Shop',                  phone: '99005226', oldRd: 'Ч376031909', newRd: '7230201',    solved: '2026-11-28',       agent: 'Zolbayr',     product: 'Pro', paid: true },
 ]
-const RD_GROUPS: { key: 'W18' | 'W19' | 'W20' | 'pending'; label: string; sub: string; test: (r: RdRecord) => boolean }[] = [
+const RD_GROUPS: { key: 'W18' | 'W19' | 'W20' | 'W21' | 'pending'; label: string; sub: string; test: (r: RdRecord) => boolean }[] = [
   { key: 'W18', label: 'W1', sub: '2026.11.02 – 11.08', test: r => r.solved != null && r.solved.slice(0, 10) <= '2026-11-08' },
   { key: 'W19', label: 'W2', sub: '2026.11.09 – 11.15', test: r => r.solved != null && r.solved.slice(0, 10) >= '2026-11-09' && r.solved.slice(0, 10) <= '2026-11-15' },
   // W3: 11/23-нд шийдсэн №10-г W3 тайланд орсон тул энд тооцов
-  { key: 'W20', label: 'W3', sub: '2026.11.16 – 11.22', test: r => r.solved != null && r.solved.slice(0, 10) >= '2026-11-16' },
+  { key: 'W20', label: 'W3', sub: '2026.11.16 – 11.22', test: r => r.solved != null && r.solved.slice(0, 10) >= '2026-11-16' && r.solved.slice(0, 10) <= '2026-11-23' },
+  { key: 'W21', label: 'W4', sub: '2026.11.23 – 11.29', test: r => r.solved != null && r.solved.slice(0, 10) >= '2026-11-24' },
+  // Хүлээгдэж буй — W4-ийн Хаан Маркет (харилцагчийг хүлээж байгаа)
   { key: 'pending', label: 'Хүлээгдэж буй', sub: 'Харилцагчийг хүлээж байгаа', test: r => r.solved == null },
 ]
 
@@ -4587,8 +5224,8 @@ function RdRecordList({ pk }: { pk: RdPeriodKey }) {
   // 11-р сар: нэг "Нийт" бүлэг, мөр бүрийн ард W1 / W2 шошго. W1 / W2 таб: тухайн долоо хоногийн бүлэг.
   const all = pk === 'M11'
   const groups = all
-    ? [{ key: 'all', label: 'Нийт', sub: '2026.11.02 – 11.22', test: (_: RdRecord) => true }]
-    : RD_GROUPS.filter(g => g.key === pk)
+    ? [{ key: 'all', label: 'Нийт', sub: '2026.11.02 – 11.29', test: (_: RdRecord) => true }]
+    : RD_GROUPS.filter(g => g.key === pk || (pk === 'W21' && g.key === 'pending'))
   const weekOf = (r: RdRecord) => RD_GROUPS.find(g => g.test(r))!
   const payCell = (r: RdRecord) => r.paid == null
     ? <span style={{ color: C.gold, fontWeight: 600 }}>Хүлээж байгаа</span>
@@ -4604,7 +5241,7 @@ function RdRecordList({ pk }: { pk: RdPeriodKey }) {
         // огноогоор эрэмбэлж, хүлээгдэж буйг хамгийн сүүлд
         const rows = RD_RECORDS.filter(g.test).sort((a, b) => (a.solved ?? '9999').localeCompare(b.solved ?? '9999'))
         const paid = rows.filter(r => r.paid).length
-        const pending = rows.filter(r => r.paid == null).length
+        const pending = rows.filter(r => r.solved == null).length
         return (
           <details key={pk + g.key} className="rd-grp" open={!all}>
             <summary>
@@ -4632,11 +5269,11 @@ function RdRecordList({ pk }: { pk: RdPeriodKey }) {
                       return (
                         <tr key={r.no}>
                           <td className="num">{i + 1}</td>
-                          <td className="name">{r.shop}</td>
+                          <td className="name">{r.shop}{r.note && <div style={{ fontSize: 11, color: careCol.muted, fontWeight: 400, whiteSpace: 'normal', maxWidth: 260 }}>{r.note}</div>}</td>
                           <td className="num">{r.phone}</td>
                           <td className="num">{r.oldRd}</td>
                           <td className="num">{r.newRd}</td>
-                          <td className="num">{r.solved ?? '—'}</td>
+                          <td className="num">{r.solved ?? <span style={{ color: C.gold, fontWeight: 600 }}>Харилцагчийг хүлээж байгаа</span>}</td>
                           <td>{r.agent ?? '—'}</td>
                           <td>{r.product}</td>
                           <td>{payCell(r)}</td>
@@ -4703,22 +5340,30 @@ function RdSection({ onCall, onCare, theme, onToggleTheme }: {
           Энэ хугацаанд РД солиулсан мэдээлэл алга байна.
         </div>
       ) : (() => {
-        const unpaid = rd.success - rd.paid
+        const unk = rd.paidUnknown ?? 0
+        const unpaid = rd.success - rd.paid - unk
+        const allUnk = unk > 0 && unk === rd.success
         const aMax = Math.max(...(rd.agents ?? []).map(a => a.success), 1)
         return (
           <div className="grid" style={{ gap: 15 }}>
             <div className="substrip">
               {rd.total != null && <AcqStat label="Нийт бүртгэл" value={rd.total} sub="бүртгэгдсэн бүх дэлгүүр" />}
               <AcqStat label="Амжилттай" value={rd.success} sub="шийдсэн огноотой бичлэг" />
-              <AcqStat label="Төлбөр төлсөн" value={rd.paid} sub={`амжилттайн ${pctOf(rd.paid, rd.success)}%`} />
-              <AcqStat label="Төлөөгүй" value={unpaid} sub={unpaid ? 'амжилттай боловч төлбөргүй' : 'бүгд төлсөн'} />
+              <AcqStat label="Төлбөр төлсөн" value={allUnk ? '—' : rd.paid}
+                sub={allUnk ? 'төлбөрийн мэдээлэл ирээгүй'
+                  : unk ? `тодорхой ${rd.success - unk}-ийн ${pctOf(rd.paid, rd.success - unk)}% · ${unk}-ийнх тодорхойгүй`
+                  : `амжилттайн ${pctOf(rd.paid, rd.success)}%`} />
+              <AcqStat label="Төлөөгүй" value={allUnk ? '—' : unpaid}
+                sub={allUnk ? 'төлбөрийн мэдээлэл ирээгүй' : unpaid ? 'амжилттай боловч төлбөргүй' : unk ? 'тодорхой хэсэгт бүгд төлсөн' : 'бүгд төлсөн'} />
               {rd.pending != null && <AcqStat label="Хүлээгдэж буй" value={rd.pending} sub="харилцагчийг хүлээж байгаа" />}
             </div>
 
             {rd.weeks && (
               <div className="grid" style={{ gap: 15, gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
                 {rd.weeks.map((w, i) => {
-                  const wu = w.success - w.paid
+                  const wk = w.paidUnknown ?? 0
+                  const wu = w.success - w.paid - wk
+                  const wAllUnk = wk > 0 && wk === w.success
                   return (
                     <div key={w.label} className="card">
                       <div className="card-h">
@@ -4727,14 +5372,14 @@ function RdSection({ onCall, onCare, theme, onToggleTheme }: {
                       </div>
                       <div style={{ display: 'flex', gap: 28, margin: '4px 0 12px' }}>
                         <div><div className="cbig" style={{ fontSize: 30 }}>{w.success}</div><div style={{ fontSize: 11, color: careCol.muted }}>Амжилттай</div></div>
-                        <div><div className="cbig" style={{ fontSize: 30, color: PAID }}>{w.paid}</div><div style={{ fontSize: 11, color: careCol.muted }}>Төлбөр төлсөн</div></div>
+                        <div><div className="cbig" style={{ fontSize: 30, color: wAllUnk ? careCol.muted : PAID }}>{wAllUnk ? '—' : w.paid}</div><div style={{ fontSize: 11, color: careCol.muted }}>Төлбөр төлсөн</div></div>
                       </div>
                       <div style={{ display: 'flex', height: 10, borderRadius: 6, overflow: 'hidden', background: careCol.track }}>
                         <div style={{ width: `${pctOf(w.paid, w.success)}%`, background: BAR_PAID }} />
                         <div style={{ width: `${pctOf(wu, w.success)}%`, background: BAR_UNPAID }} />
                       </div>
-                      <div style={{ fontSize: 12, fontWeight: 600, marginTop: 8, color: careCol.ink }}>
-                        {pctOf(w.paid, w.success)}% төлсөн · төлөөгүй {wu}
+                      <div style={{ fontSize: 12, fontWeight: 600, marginTop: 8, color: wAllUnk ? careCol.muted : careCol.ink }}>
+                        {wAllUnk ? 'Төлбөрийн мэдээлэл ирээгүй' : `${pctOf(w.paid, w.success)}% төлсөн · төлөөгүй ${wu}`}
                       </div>
                     </div>
                   )
@@ -4878,7 +5523,7 @@ function CareSection({ onBack, onRd, theme, onToggleTheme }: { onBack: () => voi
 
       {nav === 'acq' && <AcqSection key={period} period={period} />}
       {nav === 'inactive' && <InactiveSection key={period} period={period} />}
-      {nav === 'return' && <ReturnSection />}
+      {nav === 'return' && <ReturnSection period={period} />}
       {nav === 'retention' && <RetentionSection period={period} />}
     </div>
   )
@@ -5606,7 +6251,7 @@ export default function App() {
       </Reveal>
 
       {/* Levels + products */}
-      <Reveal className={`grid ${R.levels ? 'levels-prod' : ''}`} style={R.levels ? { marginBottom: 14 } : { gridTemplateColumns: '1fr', marginBottom: 14 }}>
+      <Reveal className={`grid ${R.levels ? (R.reqTypes ? 'levels-prod3' : 'levels-prod') : ''}`} style={R.levels ? { marginBottom: 14 } : { gridTemplateColumns: '1fr', marginBottom: 14 }}>
         {R.levels && (() => {
           const { svg: lvSvg, tot: lvTot } = mkDonutSvg(R.levels)
           return (
@@ -5640,23 +6285,34 @@ export default function App() {
                     )
                   })}
                 </div>
-                {R.reqTypes && (() => {
-                  const rt = R.reqTypes.reduce((t, x) => t + x.v, 0) || 1
+              </div>
+            </div>
+          )
+        })()}
+        {R.reqTypes && (() => {
+          const rt = R.reqTypes.reduce((t, x) => t + x.v, 0) || 1
+          const rmax = Math.max(...R.reqTypes.map(x => x.v), 1)
+          return (
+            <div className="card">
+              <div className="card-h">
+                <div className="card-title"><span className="tdot" style={{ background: C.blue }} />Тикетийн ангилал</div>
+                <div className="num" style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>{fmt(rt)}</div>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 4 }}>
+                {R.reqTypes.map((x, i) => {
+                  const col = x.n === 'Гомдол' ? C.coral : C.blue
                   return (
-                    <div style={{ width: '100%', borderTop: '1px solid var(--border)', paddingTop: 10 }}>
-                      <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--muted)', letterSpacing: '0.04em', marginBottom: 6 }}>ТИКЕТИЙН АНГИЛАЛ</div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                        {R.reqTypes.map((x, i) => (
-                          <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: x.n === 'Гомдол' ? C.coral : 'var(--text-soft)' }}>
-                            <span>{x.n}</span>
-                            <span className="num"><b>{x.v}</b> <span style={{ color: 'var(--muted)' }}>{(x.v / rt * 100).toFixed(1)}%</span></span>
-                          </div>
-                        ))}
+                    <div key={i} className="hbar">
+                      <div className="hbar-top">
+                        <span className="n" style={{ color: x.n === 'Гомдол' ? C.coral : undefined }}>{x.n}</span>
+                        <span className="num" style={{ fontSize: 11.5 }}><b style={{ color: col }}>{x.v}</b> <span style={{ color: 'var(--muted)' }}>{(x.v / rt * 100).toFixed(1)}%</span></span>
                       </div>
+                      <div className="hbar-track"><div className="hbar-fill" style={{ width: `${Math.max(x.v / rmax * 100, 1.5)}%`, background: `color-mix(in srgb, ${col} 70%, transparent)` }} /></div>
                     </div>
                   )
-                })()}
+                })}
               </div>
+              <div style={{ fontSize: 10, color: 'var(--muted)', marginTop: 8 }}>Засварын төрөл 2</div>
             </div>
           )
         })()}
