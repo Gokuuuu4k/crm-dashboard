@@ -2384,17 +2384,17 @@ const RU: Agg = {
     'Bujinlkham.T': 'шийдвэрлэлт 100%',
   },
   // M-line — "M-line дуудлага — 11 23–11 29.pdf". Hold / Call time багана байхгүй тул хүлээлт (waitSec = 0 → "—") ба яриа тооцоогүй;
-  // шилжүүлсэн 121 бүгд "ажилтанд холбогдсон" гэж бүртгэгдсэн тул transAns = trans. ok = шууд авсан + шилжүүлсэн (W20-тэй адил).
+  // шилжүүлснээс авсан = 113 / 121 (хэрэглэгчээс; аваагүй 8 нь 628 дугаар дээр — 7 нь 11/26, 1-ийн өдөр тодорхойгүй). ok = шууд авсан + шилжүүлснээс авсан (W20-тэй адил).
   // Нэр — хэрэглэгчийн өмнө заасан дотуур дугаараар (PDF: 624 Золбаяр, 633 Хадаан, 630 Бат-Эрдэнэ, 636 Золбаяр.О). daily = [шууд авсан, шилж.].
   mline: {
-    direct: 35, directAns: 24, waitSec: 0, transferred: 121, transAns: 121, ok: 145,
-    okLabel: 'нийт 156-ийн 92.9% · ажилтанд холбогдсон',
-    note: 'Шууд 11 аваагүй (тасалсан 6, timeout 5), аль ч дугаарт хуваарилагдаагүй · шилжүүлсэн 121 бүгд холбогдсон гэж бүртгэгдсэн · Hold / Call time файлд байхгүй тул хүлээлт, яриа тооцоогүй · 11/23-ны бүртгэл 11:51-ээс',
+    direct: 35, directAns: 24, waitSec: 0, transferred: 121, transAns: 113, ok: 137,
+    okLabel: 'нийт 156-ийн 87.8% · ажилтанд холбогдсон',
+    note: 'Шууд 11 аваагүй (тасалсан 6, timeout 5), аль ч дугаарт хуваарилагдаагүй · шилжүүлсэн 121-ээс 113 авсан (аваагүй 8 — 628 дугаар) · Hold / Call time файлд байхгүй тул хүлээлт, яриа тооцоогүй · 11/23-ны бүртгэл 11:51-ээс',
     days: [
       { d: '2026-11-23', dir: 2,  dirAns: 2, trans: 14, transAns: 14, ok: 16 },
       { d: '2026-11-24', dir: 6,  dirAns: 4, trans: 26, transAns: 26, ok: 30 },
       { d: '2026-11-25', dir: 12, dirAns: 9, trans: 30, transAns: 30, ok: 39 },
-      { d: '2026-11-26', dir: 1,  dirAns: 1, trans: 12, transAns: 12, ok: 13 },
+      { d: '2026-11-26', dir: 1,  dirAns: 1, trans: 12, transAns: 5,  ok: 6 },   // 628 дээр 7 аваагүй (09:05–13:31)
       { d: '2026-11-27', dir: 4,  dirAns: 4, trans: 21, transAns: 21, ok: 25 },
       { d: '2026-11-28', dir: 6,  dirAns: 2, trans: 8,  transAns: 8,  ok: 10 },
       { d: '2026-11-29', dir: 4,  dirAns: 2, trans: 10, transAns: 10, ok: 12 },
@@ -2403,7 +2403,7 @@ const RU: Agg = {
       { ext: '624', n: 'Tugsuu',       direct: 13, trans: 41, transAns: 41, ok: 54, daily: [[1,9], [2,8], [7,12], null, [3,12], null, null] },
       { ext: '623', n: 'Soyolzul',     direct: 5,  trans: 32, transAns: 32, ok: 37, daily: [[1,5], [2,13], [1,6], [1,0], [0,8], null, null] },
       { ext: '633', n: 'Saraa.Sumiya', direct: 4,  trans: 21, transAns: 21, ok: 25, daily: [null, null, null, [0,5], null, [2,6], [2,10]] },
-      { ext: '628', n: 'Turmandakh',   direct: 0,  trans: 12, transAns: 12, ok: 12, daily: [null, [0,3], [0,1], [0,7], [0,1], null, null] },
+      { ext: '628', n: 'Turmandakh',   direct: 0,  trans: 12, transAns: 4,  ok: 4,  daily: [null, [0,3], [0,1], [0,7], [0,1], null, null] },
       { ext: '637', n: 'Togtokhoo',    direct: 0,  trans: 8,  transAns: 8,  ok: 8,  daily: [null, [0,1], [0,5], null, null, [0,2], null] },
       { ext: '630', n: 'Khadaan',      direct: 1,  trans: 5,  transAns: 5,  ok: 6,  daily: [null, null, [1,5], null, null, null, null] },
       { ext: '636', n: 'Zolbayr.U',    direct: 1,  trans: 1,  transAns: 1,  ok: 2,  daily: [null, null, [0,1], null, [1,0], null, null] },
